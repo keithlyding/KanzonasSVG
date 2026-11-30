@@ -975,6 +975,7 @@ def auto_options(img, current):
     threshold, and the curve settings at the values that suit it). Returns (Options,
     engine.AutoInfo); info.enlarge is Enlarge first (0: Auto)."""
     picked, info = engine.auto(*image.pixels(img))
+    picked = tracing.as_panel_shows(picked)
     # the threshold only when Auto picks Black and white (the panel shows it only then; otherwise
     # the trace was made with another threshold than the one the panel keeps)
     threshold = picked.threshold if picked.mode == engine.BRIGHTNESS else current.threshold

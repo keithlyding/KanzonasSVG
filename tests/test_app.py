@@ -58,6 +58,32 @@ class TestWindow(unittest.TestCase):
             self.assertIn("#1d3f8f", f.read())
         self.assertEqual(self.w.default_name(), os.path.splitext(self.png)[0] + ".svg")
 
+    def test_auto_traces_with_the_settings_the_panel_shows(self):
+        # (the nightly window battery, seed 202611251) Auto picked a threshold of 0.576171875 and
+        # traced with it while the panel, with 2 decimals, showed and kept 0.58: the SVG shown wasn't
+        # the one its settings give, and tracing again changed it. Auto's numbers are now rounded as
+        # the panel keeps them before anything is traced with them.
+        from dataclasses import replace
+        from unittest import mock
+        from kanzonassvg import batch, tracing
+        real = engine.auto
+
+        def odd(*a, **k):
+            picked, info = real(*a, **k)
+            return replace(picked, mode=engine.BRIGHTNESS, threshold=0.576171875, smooth_corners=1.004,
+                           optimize_tolerance=0.2049, error_threshold=2.0051), info
+        with mock.patch.object(engine, "auto", side_effect=odd):
+            self.w.open_path(self.png)
+            self.assertTrue(self.traced())
+            self.assertEqual(self.w.job.options, self.w.settings.options())
+            o = self.w.job.options
+            self.assertEqual((o.threshold, o.smooth_corners, o.optimize_tolerance, o.error_threshold),
+                             (0.58, 1.0, 0.2, 2.01))
+            # Convert many pictures' Auto: the same settings, so the same SVG as opening the picture
+            picked, _ = batch.picked_options(logo())
+            self.assertEqual(picked.threshold, 0.58)
+        self.assertEqual(tracing.as_panel_shows(o), o)
+
     def test_auto_on_open_and_by_button(self):
         self.w.settings.scans.setValue(12)
         self.w.settings.smooth.setChecked(True)

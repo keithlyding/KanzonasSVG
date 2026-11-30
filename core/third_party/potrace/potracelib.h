@@ -30,6 +30,8 @@ struct potrace_progress_s {
   void *data;          /* callback function's private data */
   double min, max;     /* desired range of progress, e.g. 0.0 to 1.0 */
   double epsilon;      /* granularity: can skip smaller increments */
+  /* (KanzonasSVG) nonzero: stop now (asked with data; NULL: never) */
+  int (*cancelled)(void *privdata);
 };
 typedef struct potrace_progress_s potrace_progress_t;
 

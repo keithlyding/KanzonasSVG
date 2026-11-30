@@ -322,7 +322,8 @@ static int calc_sums(privpath_t *pp) {
    substantial. */
 
 /* returns 0 on success, 1 on error with errno set */
-static int calc_lon(privpath_t *pp) {
+static int calc_lon(privpath_t *pp, progress_t *progress) {
+  long work = 0;   /* (KanzonasSVG) steps since Cancel was last asked */
   point_t *pt = pp->pt;
   int n = pp->len;
   int i, j, k, k1;
@@ -374,6 +375,12 @@ static int calc_lon(privpath_t *pp) {
     k = nc[i];
     k1 = i;
     while (1) {
+      /* (KanzonasSVG) a long outline along a straight line with a corner at every point (a
+         one-pixel zigzag) makes this quadratic in its length: 40 minutes for 32767 x 2 pixels
+         of checkerboard. Asked as it goes, so Cancel doesn't wait for that. */
+      if (++work > 65535 && progress_cancelled_after(progress, &work)) {
+        goto calloc_error;
+      }
       
       dir = (3+3*sign(pt[k].x-pt[k1].x)+sign(pt[k].y-pt[k1].y))/2;
       ct[dir]++;
@@ -527,8 +534,9 @@ static double penalty3(privpath_t *pp, int i, int j) {
 /* find the optimal polygon. Fill in the m and po components. Return 1
    on failure with errno set, else 0. Non-cyclic version: assumes i=0
    is in the polygon. Fixme: implement cyclic version. */
-static int bestpolygon(privpath_t *pp)
+static int bestpolygon(privpath_t *pp, progress_t *progress)
 {
+  long work = 0;   /* (KanzonasSVG) steps since Cancel was last asked */
   int i, j, m, k;     
   int n = pp->len;
   double *pen = NULL; /* pen[n+1]: penalty vector */
@@ -597,6 +605,9 @@ static int bestpolygon(privpath_t *pp)
     for (i=seg1[j]; i<=seg0[j]; i++) {
       best = -1;
       for (k=seg0[j-1]; k>=clip1[i]; k--) {
+        if (++work > 65535 && progress_cancelled_after(progress, &work)) {   /* (KanzonasSVG, as calc_lon) */
+          goto calloc_error;
+        }
 	thispen = penalty3(pp, k, i) + pen[k];
 	if (best < 0 || thispen < best) {
 	  prev[i] = k;
@@ -1205,6 +1216,7 @@ static int opticurve(privpath_t *pp, double opttolerance) {
 /* return 0 on success, 1 on error with errno set. */
 int process_path(path_t *plist, const potrace_param_t *param, progress_t *progress) {
   path_t *p;
+  long work = 0;   /* (KanzonasSVG) points since Cancel was last asked */
   double nn = 0, cn = 0;
 
   if (progress->callback) {
@@ -1219,8 +1231,8 @@ int process_path(path_t *plist, const potrace_param_t *param, progress_t *progre
   /* call downstream function with each path */
   list_forall (p, plist) {
     TRY(calc_sums(p->priv));
-    TRY(calc_lon(p->priv));
-    TRY(bestpolygon(p->priv));
+    TRY(calc_lon(p->priv, progress));
+    TRY(bestpolygon(p->priv, progress));
     TRY(adjust_vertices(p->priv));
     if (p->sign == '-') {   /* reverse orientation of negative paths */
       reverse(&p->priv->curve);
@@ -1237,6 +1249,10 @@ int process_path(path_t *plist, const potrace_param_t *param, progress_t *progre
     if (progress->callback) {
       cn += p->priv->len;
       progress_update(cn/nn, progress);
+    }
+    work += p->priv->len;
+    if (progress_cancelled_after(progress, &work)) {   /* (KanzonasSVG) */
+      goto try_error;
     }
   }
 

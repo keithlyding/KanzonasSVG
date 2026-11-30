@@ -19,8 +19,26 @@ struct progress_s {
   double epsilon;      /* granularity: can skip smaller increments */
   double b;            /* upper limit of subrange in superrange units */
   double d_prev;       /* previous value of d */
+  int (*cancelled)(void *privdata); /* (KanzonasSVG) nonzero: stop now */
 };
 typedef struct progress_s progress_t;
+
+/* (KanzonasSVG) whether the caller asked to stop: the long loops ask it now and then, and
+   end with an error, so that a trace stops at once instead of finishing a path first. */
+static inline int progress_cancelled(const progress_t *prog) {
+  return prog != NULL && prog->cancelled != NULL && prog->cancelled(prog->data);
+}
+
+/* (KanzonasSVG) the same, asked once <*work> has reached 65536 steps of a loop (counted by the
+   caller, then reset): often enough to stop within a few milliseconds, seldom enough to cost
+   nothing on an ordinary picture. */
+static inline int progress_cancelled_after(const progress_t *prog, long *work) {
+  if (*work < 65536) {
+    return 0;
+  }
+  *work = 0;
+  return progress_cancelled(prog);
+}
 
 /* notify given progress object of current progress. Note that d is
    given in the 0.0-1.0 range, which will be scaled and translated to
@@ -43,6 +61,8 @@ static inline void progress_update(double d, progress_t *prog) {
 static inline void progress_subrange_start(double a, double b, const progress_t *prog, progress_t *sub) {
   double min, max;
 
+  sub->cancelled = prog ? prog->cancelled : NULL;  /* (KanzonasSVG: asked even without a callback) */
+  sub->data = prog ? prog->data : NULL;
   if (prog == NULL || prog->callback == NULL) {
     sub->callback = NULL;
     return;

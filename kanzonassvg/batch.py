@@ -23,7 +23,8 @@ def picked_options(img, snap=0):
     and Enlarge first (tracing.AUTO or a factor)."""
     from dataclasses import replace
     picked, info = engine.auto(*image.pixels(img))
-    return replace(picked, snap=snap), info.enlarge or tracing.AUTO
+    # (rounded as the window's panel keeps them: the same SVG as opening the picture)
+    return replace(tracing.as_panel_shows(picked), snap=snap), info.enlarge or tracing.AUTO
 
 
 def output_path(src, folder, fmt):
