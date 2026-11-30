@@ -196,24 +196,24 @@ def spread(points):
 def icons_shown(shot):
     """What's wrong with the setup window's icons in a capture, or "" when they're right:
     the blue setup icon at the top left (in the title bar), the orange program icon at the
-    top right (the wizard's small picture, in the band across the top of the inside).
-    Blue at the top right counts only beside the icon, from the top of the inside down to the
-    icon's bottom edge: below it, on the progress page, Windows draws its progress bar in blue
-    (1.5.2's first build on main found one 75 pixels into that area)."""
+    top right (the wizard's small picture, at the right end of the band across the top of the
+    inside, 55 pixels at 100%). Only that corner is looked at: 80 pixels from the right and 75
+    from the top of the inside. Below the band, the progress page's bar (blue, and once orange
+    as well) reached into the wider area this looked at before: 1.5.2's first build on main
+    (75 blue pixels), then 1.5.4's (99 blue pixels at y 122-130 of the window, its orange ones
+    taken for the icon's)."""
     img, cx, cy, cw = shot
     s = max(1.0, img.devicePixelRatio())
     left_blue, _ = colored(img, 0, 0, cx + int(48 * s), cy)
     mid_blue, _ = colored(img, img.width() // 3, 0, 2 * img.width() // 3, cy)
-    x0, x1 = cx + cw - int(140 * s), cx + cw
-    _, orange = colored(img, x0, cy, x1, cy + int(100 * s))
+    x0, x1, y1 = cx + cw - int(80 * s), cx + cw, cy + int(75 * s)
+    blue, orange = colored(img, x0, cy, x1, y1)
     if mid_blue:
         return "the title bar is blue itself: the setup icon can't be told apart"
     if len(left_blue) < 15:
         return "no blue setup icon at the top left (%d blue pixels)" % len(left_blue)
     if len(orange) < 200:
         return "no orange program icon at the top right (%d orange pixels)" % len(orange)
-    bottom = max(y for _, y in orange) + int(3 * s)
-    blue, _ = colored(img, x0, cy, x1, bottom + 1)
     if len(blue) > 5:
         return ("the top right shows blue (%d pixels, %s; the orange icon %s): the blue setup icon, "
                 "not the orange one" % (len(blue), spread(blue), spread(orange)))
