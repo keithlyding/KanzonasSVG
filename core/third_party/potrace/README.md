@@ -25,7 +25,9 @@ Changed for KanzonasSVG (each change marked "(KanzonasSVG)" in the code):
   same amount, as far as the search from p points further on went (done already: `calc_lon`
   goes backwards), the search from here goes the same way up to p points before that one's last
   corner: it starts there, with that search's directions and constraints (kept for the last 17
-  points), instead of from the start. The same `lon` for every path: `tests/lon_exact.c`
+  points), instead of from the start. It's switched on for the rest of a path once a search
+  there has gone over 64 corners (keeping track of the pattern at every point of every path
+  cost 10-20% of tracing a painting; now no measurable time). The same `lon` for every path: `tests/lon_exact.c`
   checks it against Potrace's own `calc_lon` (`tests/lon_reference.c`) on the outlines of
   random pictures (noise, checkerboards, stripes, dashes, dithering, lines at any slope, long
   thin strips, every turn policy), and fails when the shortcut is broken on purpose. The
