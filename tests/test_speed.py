@@ -178,19 +178,22 @@ class TestSpeed(unittest.TestCase):
             took = time.perf_counter() - stop[0]
             self.assertLess(took, 1.5 * SLACK, "a centerline cancelled %s went on for %.2f s" % (when, took))
 
-    def test_canceling_a_long_zigzag(self):
-        # (the nightly engine battery, seed 202611283) a picture 32,767 x 2 pixels of one-pixel
-        # checkerboard: each layer's outline runs the length of the picture with a corner at every
-        # pixel, and Potrace's straight-line search (calc_lon) and polygon (bestpolygon) take time
-        # growing with the square of its length: 40 minutes in Brightness steps. Cancel was asked
-        # only between outlines, and on the thread that called the engine only between layers: it
-        # waited minutes. Now asked as Potrace goes (core/third_party/potrace/README.md).
+    def test_canceling_a_long_notched_edge(self):
+        # (the nightly engine battery, seed 202611283) Potrace's straight-line search (calc_lon)
+        # and polygon (bestpolygon) take time growing with the square of an outline's length
+        # along a long straight edge with a corner at every pixel: minutes. Cancel was asked only
+        # between outlines, and on the thread that called the engine only between layers: it
+        # waited minutes (1.5.4: asked as Potrace goes, core/third_party/potrace/README.md).
+        # 1.5.5 made a repeating pattern (that battery's checkerboard) quick; a solid row over a
+        # random one, 32,767 pixels long (notches in no pattern), still takes seconds a layer.
+        import random
+        rnd = random.Random(3)
         w, h = 32767, 2
         img = QImage(w, h, QImage.Format.Format_RGBA8888)
         dark, light = QColor(20, 20, 20), QColor(230, 230, 230)
-        for y in range(h):
-            for x in range(w):
-                img.setPixelColor(x, y, dark if (x + y) % 2 else light)
+        for x in range(w):
+            img.setPixelColor(x, 0, dark)
+            img.setPixelColor(x, 1, dark if rnd.randrange(2) else light)
         data, W, H, stride = image.pixels(img)
         for mode, scans in ((engine.BRIGHTNESS_STEPS, 256), (engine.BRIGHTNESS, 2), (engine.COLORS, 8)):
             t = time.perf_counter()
@@ -201,11 +204,12 @@ class TestSpeed(unittest.TestCase):
                     asked[0] = time.perf_counter()
                 return asked[0] is not None
 
-            with self.assertRaises(engine.Cancelled):
-                engine.trace(data, W, H, stride, engine.Options(mode=mode, scans=scans, smooth=False), progress)
+            with self.assertRaises(engine.Cancelled, msg="%s: finished before Cancel" % engine.MODE_NAMES[mode]):
+                engine.trace(data, W, H, stride, engine.Options(mode=mode, scans=scans, smooth=False, speckles=0),
+                             progress)
             self.assertIsNotNone(asked[0], "Cancel was never asked")
             asked_after, stopped_after = asked[0] - t, time.perf_counter() - asked[0]
-            # (asked at most every 50 ms when it's tracing; before: after 1-2.5 s, then minutes)
+            # (asked at most every 50 ms when it's tracing; before 1.5.4: after 1-2.5 s, then minutes)
             self.assertLess(asked_after, 0.3 + 0.5 * SLACK, "%s: Cancel first asked after %.2f s"
                             % (engine.MODE_NAMES[mode], asked_after))
             self.assertLess(stopped_after, 0.5 * SLACK, "%s: went on %.2f s after Cancel"

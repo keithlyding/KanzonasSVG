@@ -31,5 +31,7 @@ Changed for KanzonasSVG (each change marked "(KanzonasSVG)" in the code):
   checks it against Potrace's own `calc_lon` (`tests/lon_reference.c`) on the outlines of
   random pictures (noise, checkerboards, stripes, dashes, dithering, lines at any slope, long
   thin strips, every turn policy), and fails when the shortcut is broken on purpose. The
-  checkerboard 32,767 x 2 pixels: 2.4 s in Brightness steps (40 minutes before).
+  checkerboard 32,767 x 2 pixels: 2.4 s in Brightness steps (40 minutes before). Not faster: a
+  long straight edge with one-pixel notches in no pattern (about 5 s a layer at 32,767 pixels),
+  which no period fits.
 
