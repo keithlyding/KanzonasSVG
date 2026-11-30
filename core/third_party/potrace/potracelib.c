@@ -27,6 +27,7 @@ static const potrace_param_t param_default = {
     NULL,                        /* callback data */
     0.0, 1.0,                    /* progress range */
     0.0,                         /* granularity */
+    NULL,                        /* (KanzonasSVG) cancelled */
   },
 };
 
@@ -63,6 +64,7 @@ potrace_state_t *potrace_trace(const potrace_param_t *param, const potrace_bitma
   prog.max = param->progress.max;
   prog.epsilon = param->progress.epsilon;
   prog.d_prev = param->progress.min;
+  prog.cancelled = param->progress.cancelled;  /* (KanzonasSVG) */
 
   /* allocate state object */
   st = (potrace_state_t *)malloc(sizeof(potrace_state_t));

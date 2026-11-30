@@ -36,6 +36,23 @@ def enlarge_factor(setting, width, height):
     return factor
 
 
+# The settings panel keeps its decimal numbers to 2 decimals (Threshold, Smooth corners,
+# Tolerance, Error threshold): Auto's are rounded to that before anything is traced with them,
+# or the SVG shown would be traced with a threshold of 0.576171875 while the panel says 0.58, and
+# tracing again (F5) would give another SVG (the nightly window battery, seed 202611251).
+PANEL_DECIMALS = 2
+
+
+def as_panel_shows(options):
+    """options with its decimal settings rounded as the settings panel keeps them."""
+    from dataclasses import replace
+
+    def r(v):
+        return round(float(v), PANEL_DECIMALS)
+    return replace(options, threshold=r(options.threshold), smooth_corners=r(options.smooth_corners),
+                   optimize_tolerance=r(options.optimize_tolerance), error_threshold=r(options.error_threshold))
+
+
 COLOR_MODES = (engine.COLORS, engine.GRAYS, engine.AUTOTRACE)  # the modes whose colors can be edited
 
 

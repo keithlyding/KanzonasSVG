@@ -2,6 +2,16 @@
 
 Short, plain-language notes for each version; the release text on GitHub is made from them.
 
+## 1.5.4
+
+Fixed:
+- Auto settings now traces with exactly the numbers the settings panel shows. It used a more
+  precise Black and white threshold than the panel keeps (0.576 for 0.58), so tracing again
+  could give a slightly different SVG.
+- Cancel, or picking another setting, no longer waits on a picture that's very long and thin
+  with a one-pixel pattern (it could take minutes): the trace stops at once. Tracing such a
+  picture to the end can still take a long time.
+
 ## 1.5.3
 
 Changed:

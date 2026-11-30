@@ -152,6 +152,8 @@ public:
         }
         if (cancel && *cancel) {
             stopped = true;
+        } else if (ask) {
+            stopped = ask->poll(often);
         } else if (func && (!often || ++polls % 256 == 0)) {
             auto now = std::chrono::steady_clock::now();
             if (now - last_poll >= std::chrono::milliseconds(50)) {
@@ -166,6 +168,10 @@ public:
 
     bool stopped = false;
     std::atomic<bool> const *cancel = nullptr; // a layer's: stop when the whole trace stops
+    // a layer traced on the thread that called kz_trace: poll() asks the caller through this one
+    // (only that thread may call the caller's callback; between layers alone, a layer that takes
+    // minutes, a long one-pixel zigzag in Potrace, kept Cancel waiting)
+    Progress *ask = nullptr;
 
 private:
     kz_progress_func func;
@@ -489,6 +495,9 @@ Paths trace_bitmap(BitmapPtr bitmap, kz_options const &o, Progress &progress)
             // Potrace is C: can't throw through it. report() remembers, and throws again after.
         }
     };
+    // (Potrace asks this in its long loops, not only between paths: a long one-pixel zigzag takes
+    // it minutes, and Cancel waited for the whole path; core/third_party/potrace/README.md)
+    params.p->progress.cancelled = [](void *data) -> int { return static_cast<Progress *>(data)->poll() ? 1 : 0; };
     params.p->progress.data = &progress;
     params.p->progress.min = 0.0;
     params.p->progress.max = 1.0;
@@ -919,6 +928,7 @@ std::vector<Paths> run_layers(int n, Progress &progress, Layer layer)
     }
     Progress quiet(nullptr, nullptr);
     quiet.cancel = &stop;
+    quiet.ask = &progress;
     while (!stop && work_one(quiet)) {
         progress.report((double)done / n); // throws Cancelled: the joiner stops the others
     }

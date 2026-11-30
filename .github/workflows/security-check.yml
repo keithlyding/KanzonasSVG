@@ -42,6 +42,7 @@ jobs:
         if: steps.audit.outcome == 'failure' || steps.fresh.outcome == 'failure'
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           {
             echo "Automatic weekly security check ($(date -u +%F))."
@@ -52,12 +53,24 @@ jobs:
             echo "### Newer releases"
             cat fresh.txt
           } > body.md
-          gh label create security --color B60205 --description "Security" 2>/dev/null || true
-          n=$(gh issue list --label security --state open --search "Security check in:title" --json number --jq '.[0].number')
+          # (GitHub's REST API, tried 3 times: gh issue and gh label go through its GraphQL API,
+          # which once failed with "Something went wrong" and the night's failure went unreported)
+          retry() {   # (the output of the try that worked only)
+            for i in 1 2 3; do
+              if "$@" > out.tmp; then cat out.tmp; return 0; fi
+              sleep $((i * 20))
+            done
+            return 1
+          }
+          gh api "repos/$GH_REPO/labels" -f name=security -f color=B60205 \
+            -f description="Security" >/dev/null 2>&1 || true    # (there already)
+          n=$(retry gh api "repos/$GH_REPO/issues?labels=security&state=open&per_page=100" \
+            --jq '[.[] | select(.pull_request == null) | select(.title | startswith("Security check"))][0].number // empty')
           if [ -n "$n" ]; then
-            gh issue comment "$n" --body-file body.md
+            retry gh api "repos/$GH_REPO/issues/$n/comments" -F body=@body.md --jq .html_url
           else
-            gh issue create --title "Security check: dependencies need attention" --label security --body-file body.md
+            retry gh api "repos/$GH_REPO/issues" -f title="Security check: dependencies need attention" \
+              -f "labels[]=security" -F body=@body.md --jq .html_url
           fi
 
       - name: Fail when something needs attention

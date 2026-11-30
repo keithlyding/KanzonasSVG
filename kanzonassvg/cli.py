@@ -258,7 +258,7 @@ def run(argv):
                 options = options_from(args)
             else:
                 picked, info = engine.auto(*image.pixels(img))
-                options = options_from(args, picked)
+                options = options_from(args, tracing.as_panel_shows(picked))   # (as the window's)
                 if args.enlarge == "auto" and info.enlarge:
                     enlarge_this = info.enlarge     # (line art: enlarged 4 times)
                 note = ", %s" % ("black and white" if options.mode == engine.BRIGHTNESS
