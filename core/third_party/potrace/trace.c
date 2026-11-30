@@ -293,6 +293,36 @@ static int calc_sums(privpath_t *pp) {
 }
 
 /* ---------------------------------------------------------------------- */
+/* (KanzonasSVG) the longest period, in points, of a repeating pattern calc_lon looks for */
+#define KZ_PERIODS 16
+
+/* (KanzonasSVG) where a search in calc_lon was before the corner it stopped at */
+typedef struct {
+  int ok;                   /* stopped at a corner (not by going round the whole path) */
+  int k1;                   /* the last corner it took */
+  int ct[4];                /* the directions seen up to it */
+  point_t constraint[2];
+} kz_lon_state_t;
+
+/* (KanzonasSVG) keep where a search stopped: before the corner after k1 (its direction dir
+   already counted in ct), with its constraints */
+static inline void kz_lon_keep(kz_lon_state_t *s, int k1, const int *ct, int dir, const point_t *constraint) {
+  s->ok = 1;
+  s->k1 = k1;
+  s->ct[0] = ct[0]; s->ct[1] = ct[1]; s->ct[2] = ct[2]; s->ct[3] = ct[3];
+  s->ct[dir]--;
+  s->constraint[0] = constraint[0];
+  s->constraint[1] = constraint[1];
+}
+
+/* (KanzonasSVG) whether the path at m and m+1 is the same as p points further on, shifted
+   by one same amount, and the next corner after m too (indices round the path) */
+static inline int kz_lon_repeats(const point_t *pt, const int *nc, int n, int m, int p) {
+  int m1 = mod(m+1, n), mp = mod(m+p, n), m1p = mod(m+1+p, n);
+  return pt[mp].x-pt[m].x == pt[m1p].x-pt[m1].x && pt[mp].y-pt[m].y == pt[m1p].y-pt[m1].y
+    && nc[mp] == mod(nc[m]+p, n);
+}
+
 /* Stage 1: determine the straight subpaths (Sec. 2.2.1). Fill in the
    "lon" component of a path object (based on pt/len).	For each i,
    lon[i] is the furthest index such that a straight line can be drawn
@@ -335,9 +365,18 @@ static int calc_lon(privpath_t *pp, progress_t *progress) {
   int *nc = NULL;    /* nc[n]: next corner */
   point_t dk;  /* direction of k-k1 */
   int a, b, c, d;
+  /* (KanzonasSVG) a pattern repeating along the path (see below): run[p] is how many points
+     from i on the path repeats itself p points further on, shifted by one same amount, with the
+     same corners (nc); last[q] where the search from q stopped, for the last few q. */
+  int run[KZ_PERIODS + 1];
+  kz_lon_state_t last[KZ_PERIODS + 1], *from;
+  int p;
 
   SAFE_CALLOC(pivk, n, int);
   SAFE_CALLOC(nc, n, int);
+  for (p=0; p<=KZ_PERIODS; p++) {
+    last[p].ok = 0;
+  }
 
   /* initialize the nc data structure. Point from each point to the
      furthest future point to which it is connected by a vertical or
@@ -358,8 +397,52 @@ static int calc_lon(privpath_t *pp, progress_t *progress) {
 
   /* determine pivot points: for each i, let pivk[i] be the furthest k
      such that all j with i<j<k lie on a line connecting i,k. */
+
+  /* (KanzonasSVG) run[p] at n-1 goes on round the path into 0, 1...: count those first */
+  for (p=1; p<=KZ_PERIODS; p++) {
+    run[p] = 0;
+    if (p < n) {
+      while (run[p] < n && kz_lon_repeats(pt, nc, n, run[p], p)) {
+        run[p]++;
+      }
+    }
+  }
   
   for (i=n-1; i>=0; i--) {
+    /* (KanzonasSVG) The search from i depends only on the points it looks at, as seen from
+       pt[i], and on their corners. Where the path from i on repeats itself p points further on,
+       shifted by one same amount, as far as the search from i+p went (done already: i goes
+       down), the search from i goes the same way, shifted, up to p points before the last
+       corner that one took: it starts there, where that one was (its directions and
+       constraints, the same as seen from pt[i]), instead of from i. The same pivk as without
+       it (tests/lon_exact.c checks it against Potrace's own calc_lon); it makes the search on a
+       long one-pixel zigzag (a checkerboard 32767 x 2 pixels: 40 minutes in Brightness steps),
+       quadratic in its length, linear. */
+    for (p=1; p<=KZ_PERIODS && p<n; p++) {
+      if (kz_lon_repeats(pt, nc, n, i, p)) {
+        run[p] = min(run[p]+1, n);
+      } else {
+        run[p] = 0;
+      }
+    }
+    from = NULL;
+    for (p=1; p<=KZ_PERIODS && i+p<n; p++) {   /* (the searches from i+1... i+16: done) */
+      kz_lon_state_t *s = &last[(i+p) % (KZ_PERIODS+1)];
+      int len = mod(s->k1-(i+p), n);   /* how far it went before its last corner */
+      if (s->ok && len >= 1 && len+p < n && len <= run[p]) {   /* (the shortest period that fits) */
+        from = s;
+        break;
+      }
+    }
+    if (from != NULL) {
+      ct[0] = from->ct[0]; ct[1] = from->ct[1]; ct[2] = from->ct[2]; ct[3] = from->ct[3];
+      constraint[0] = from->constraint[0];
+      constraint[1] = from->constraint[1];
+      k1 = mod(from->k1-p, n);
+      k = nc[k1];
+      goto search;
+    }
+
     ct[0] = ct[1] = ct[2] = ct[3] = 0;
 
     /* keep track of "directions" that have occurred */
@@ -374,6 +457,8 @@ static int calc_lon(privpath_t *pp, progress_t *progress) {
     /* find the next k such that no straight line from i to k */
     k = nc[i];
     k1 = i;
+  search:
+    last[i % (KZ_PERIODS+1)].ok = 0;   /* (KanzonasSVG) until it stops at a corner */
     while (1) {
       /* (KanzonasSVG) a long outline along a straight line with a corner at every point (a
          one-pixel zigzag) makes this quadratic in its length: 40 minutes for 32767 x 2 pixels
@@ -388,6 +473,7 @@ static int calc_lon(privpath_t *pp, progress_t *progress) {
       /* if all four "directions" have occurred, cut this path */
       if (ct[0] && ct[1] && ct[2] && ct[3]) {
 	pivk[i] = k1;
+	kz_lon_keep(&last[i % (KZ_PERIODS+1)], k1, ct, dir, constraint);   /* (KanzonasSVG) */
 	goto foundk;
       }
 
@@ -396,6 +482,7 @@ static int calc_lon(privpath_t *pp, progress_t *progress) {
 
       /* see if current constraint is violated */
       if (xprod(constraint[0], cur) < 0 || xprod(constraint[1], cur) > 0) {
+	kz_lon_keep(&last[i % (KZ_PERIODS+1)], k1, ct, dir, constraint);   /* (KanzonasSVG) */
 	goto constraint_viol;
       }
 

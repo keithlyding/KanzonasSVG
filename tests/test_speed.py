@@ -211,6 +211,24 @@ class TestSpeed(unittest.TestCase):
             self.assertLess(stopped_after, 0.5 * SLACK, "%s: went on %.2f s after Cancel"
                             % (engine.MODE_NAMES[mode], stopped_after))
 
+    def test_a_long_zigzag_traced_to_the_end(self):
+        # (1.5.5) the same picture traced to the end: Potrace's straight-path search went along
+        # the whole zigzag from every point, 40 minutes in Brightness steps; it now reuses the
+        # search along a repeating pattern (core/third_party/potrace/README.md): 2.4 s here
+        w, h = 32767, 2
+        img = QImage(w, h, QImage.Format.Format_RGBA8888)
+        dark, light = QColor(20, 20, 20), QColor(230, 230, 230)
+        for y in range(h):
+            for x in range(w):
+                img.setPixelColor(x, y, dark if (x + y) % 2 else light)
+        data, W, H, stride = image.pixels(img)
+        for mode, scans, budget in ((engine.BRIGHTNESS_STEPS, 256, 15.0), (engine.BRIGHTNESS, 2, 2.0)):
+            t = time.perf_counter()
+            engine.trace(data, W, H, stride, engine.Options(mode=mode, scans=scans, smooth=False))
+            took = time.perf_counter() - t
+            self.assertLess(took, budget * SLACK, "%s: a 32,767 x 2 checkerboard took %.2f s"
+                            % (engine.MODE_NAMES[mode], took))
+
     def test_window_switching_away_from_centerline(self):
         # A big picture traced as a centerline, then Colors while it was still tracing: the colors
         # waited for the whole centerline (minutes on a slow machine), and so did closing the window
