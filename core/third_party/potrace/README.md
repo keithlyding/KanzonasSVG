@@ -17,4 +17,17 @@ Changed for KanzonasSVG (each change marked "(KanzonasSVG)" in the code):
   the square of its length (a picture 32,767 x 2 pixels of checkerboard: about 40 minutes in
   Brightness steps, 9 s a layer), and Potrace could only stop between paths. The tracing itself
   is unchanged: the SVGs of the reference pictures in every mode are byte for byte the same.
+- A faster `calc_lon` on a repeating pattern (KanzonasSVG 1.5.5). For each point, `calc_lon`
+  searches along the path for as long as it stays straight; along a long one-pixel zigzag that
+  is the whole zigzag, from every point: time growing with the square of its length. The search
+  from a point depends only on the points it looks at, as seen from where it starts, and their
+  corners. So where the path repeats itself p points further on (p up to 16), shifted by one
+  same amount, as far as the search from p points further on went (done already: `calc_lon`
+  goes backwards), the search from here goes the same way up to p points before that one's last
+  corner: it starts there, with that search's directions and constraints (kept for the last 17
+  points), instead of from the start. The same `lon` for every path: `tests/lon_exact.c`
+  checks it against Potrace's own `calc_lon` (`tests/lon_reference.c`) on the outlines of
+  random pictures (noise, checkerboards, stripes, dashes, dithering, lines at any slope, long
+  thin strips, every turn policy), and fails when the shortcut is broken on purpose. The
+  checkerboard 32,767 x 2 pixels: 2.4 s in Brightness steps (40 minutes before).
 
