@@ -14,8 +14,8 @@ msgid " (at %d times the size)"
 msgstr " (a %d veces el tamaño)"
 
 #: app.py:2139
-msgid "%.1f%% of the picture"
-msgstr "%.1f%% de la imagen"
+msgid "%s%% of the picture"
+msgstr "%s%% de la imagen"
 
 #: app.py:2804
 msgid "%d bytes"
@@ -38,8 +38,8 @@ msgid "%d pictures"
 msgstr "%d imágenes"
 
 #: app.py:2370
-msgid "%d shapes, %s nodes, %s, traced in %.2f s"
-msgstr "%d formas, %s nodos, %s, trazado en %.2f s"
+msgid "%d shapes, %s nodes, %s, traced in %s s"
+msgstr "%d formas, %s nodos, %s, trazado en %s s"
 
 #: export.py:98
 msgid "%d x %d pixels (%s x %s in)"
@@ -54,24 +54,24 @@ msgid "%s %s wide (Saved width, under Size), the height following each picture"
 msgstr "%s %s de ancho (Ancho al guardar, en Tamaño), el alto según cada imagen"
 
 #: colors_panel.py:239
-msgid "%s (%.1f%% of the picture)"
-msgstr "%s (%.1f%% de la imagen)"
+msgid "%s (%s%% of the picture)"
+msgstr "%s (%s%% de la imagen)"
 
 #: app.py:1834
 msgid "%s isn't there any more (it was moved, renamed or deleted); it's off the list now."
 msgstr "%s ya no está (se movió, se cambió de nombre o se eliminó); ya no está en la lista."
 
 #: colors_panel.py:232
-msgid "%s, left out (%.1f%% of the picture)"
-msgstr "%s, omitido (%.1f%% de la imagen)"
+msgid "%s, left out (%s%% of the picture)"
+msgstr "%s, omitido (%s%% de la imagen)"
 
 #: colors_panel.py:237
-msgid "%s, traced as %s (%.1f%% of the picture)"
-msgstr "%s, trazado como %s (%.1f%% de la imagen)"
+msgid "%s, traced as %s (%s%% of the picture)"
+msgstr "%s, trazado como %s (%s%% de la imagen)"
 
 #: colors_panel.py:234
-msgid "%s: %d colors merged (%s), %.1f%% of the picture"
-msgstr "%s: %d colores combinados (%s), %.1f%% de la imagen"
+msgid "%s: %d colors merged (%s), %s%% of the picture"
+msgstr "%s: %d colores combinados (%s), %s%% de la imagen"
 
 #: app.py:1601
 msgid "&Colors"
@@ -150,8 +150,8 @@ msgid "<b>%d colors</b> selected, marked on the SVG. Merge them into one, change
 msgstr "<b>%d colores</b> seleccionados, marcados en el SVG. Combínelos en uno, cámbielos u omítalos; Esc no selecciona ninguno."
 
 #: app.py:2078
-msgid "<b>%s</b> selected (%.1f%% of the picture), marked on the SVG. Ctrl+click another color to merge them; Esc selects none."
-msgstr "<b>%s</b> seleccionado (%.1f%% de la imagen), marcado en el SVG. Ctrl+clic en otro color para combinarlos; Esc no selecciona ninguno."
+msgid "<b>%s</b> selected (%s%% of the picture), marked on the SVG. Ctrl+click another color to merge them; Esc selects none."
+msgstr "<b>%s</b> seleccionado (%s%% de la imagen), marcado en el SVG. Ctrl+clic en otro color para combinarlos; Esc no selecciona ninguno."
 
 #: app.py:2061
 msgid "<b>Crop picture</b>: drag across the part of the picture to trace (on the left). Esc cancels."

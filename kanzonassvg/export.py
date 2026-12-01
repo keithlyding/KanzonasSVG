@@ -101,7 +101,11 @@ def size_text(svg, size=PIXELS):
 
 
 def _short(v):
-    return ("%.2f" % v).rstrip("0").rstrip(".")
+    """v to 2 decimals, without trailing zeros, its decimal mark as the language writes it (1.5.7:
+    "8,54" in Spanish)."""
+    from kanzonassvg import i18n
+    s = ("%.2f" % v).rstrip("0").rstrip(".")
+    return s.replace(".", ",") if i18n.language() == "es" else s
 
 
 def shapes(svg, widths=False):

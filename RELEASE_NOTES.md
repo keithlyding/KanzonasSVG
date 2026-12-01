@@ -16,6 +16,7 @@ New:
 Fixed:
 - Centerline strokes were drawn a quarter of a pixel wide on enlarged pictures, so the SVG looked
   nearly empty; Keep line widths now gives each line its width, in the window, the SVG, PDF and EPS.
+- In Spanish, decimals in the status bar and tooltips are written with a comma (0,67).
 
 ## 1.5.6
 

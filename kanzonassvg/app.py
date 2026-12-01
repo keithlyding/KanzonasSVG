@@ -1008,10 +1008,10 @@ def auto_options(img, current, keep_mode=False):
 def describe_auto(options, info):
     """What Auto picked, in a few words for the status bar."""
     if options.mode == engine.BRIGHTNESS:
-        parts = [tr("black and white, threshold %s") % ("%.2f" % options.threshold)]
+        parts = [tr("black and white, threshold %s") % i18n.decimal(options.threshold, 2)]
     elif options.mode == engine.CENTERLINE:
-        parts = [tr("lines darker than %s") % ("%.2f" % options.threshold) if not options.invert
-                 else tr("lines lighter than %s") % ("%.2f" % options.threshold)]
+        parts = [tr("lines darker than %s") % i18n.decimal(options.threshold, 2) if not options.invert
+                 else tr("lines lighter than %s") % i18n.decimal(options.threshold, 2)]
     else:
         parts = [tr("%d colors") % options.scans]
         if info.photo:
@@ -2142,8 +2142,9 @@ class MainWindow(QMainWindow):
             elif len(picked) == 1:
                 g = picked[0]
                 share = 100.0 * g.count / max(1, colors.total())
-                text = tr("<b>%s</b> selected (%.1f%% of the picture), marked on the SVG. Ctrl+click another "
-                          "color to merge them; Esc selects none.") % (colorbox(g.color) + " #%02x%02x%02x" % g.color, share)
+                text = tr("<b>%s</b> selected (%s%% of the picture), marked on the SVG. Ctrl+click another "
+                          "color to merge them; Esc selects none.") % (colorbox(g.color) + " #%02x%02x%02x" % g.color,
+                                                                       i18n.decimal(share, 1))
             else:
                 text = tr("<b>%d colors</b> selected, marked on the SVG. Merge them into one, change them, or "
                           "leave them out; Esc selects none.") % len(picked)
@@ -2203,7 +2204,7 @@ class MainWindow(QMainWindow):
         if self.hover_text is None:
             self.hover_text = self.status.text()
         colors = self.settings.colors
-        how = tr("left out") if g.left_out else tr("%.1f%% of the picture") % (100.0 * g.count / max(1, colors.total()))
+        how = tr("left out") if g.left_out else tr("%s%% of the picture") % i18n.decimal(100.0 * g.count / max(1, colors.total()), 1)
         what = tr("the background, #%02x%02x%02x") % g.color if g.background else "#%02x%02x%02x" % g.color
         self.status.setText(tr("Click: select %s (%s). Ctrl+click: add it. Right-click: the color commands.") % (what, how))
 
@@ -2434,8 +2435,8 @@ class MainWindow(QMainWindow):
         self.right.update()
         self._show_saved_size()
         self.remember()
-        text = tr("%d shapes, %s nodes, %s, traced in %.2f s") % (result.shapes, i18n.whole(result.nodes),
-                                                                  _size_text(size), result.seconds)
+        text = tr("%d shapes, %s nodes, %s, traced in %s s") % (result.shapes, i18n.whole(result.nodes),
+                                                                _size_text(size), i18n.decimal(result.seconds, 2))
         if result.factor != 1:
             text += tr(" (at %d times the size)") % result.factor
         if self.crop is not None:
@@ -2936,7 +2937,7 @@ def _size_text(n):
         return tr("%d bytes") % n
     if n < 1024 * 1024:
         return "%.0f KB" % (n / 1024)
-    return "%.1f MB" % (n / 1024 / 1024)
+    return "%s MB" % i18n.decimal(n / 1024 / 1024, 1)
 
 
 def run(argv):
