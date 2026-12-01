@@ -52,8 +52,8 @@ def parser():
     p.add_argument("--remove-background", action="store_const", const="remove", dest="background",
                    help="the same as --background remove")
     p.add_argument("--threshold", type=float, default=None, metavar="0-1",
-                   help="black and white: brightness cutoff (default 0.45); edges: edge threshold (default 0.65)")
-    p.add_argument("--invert", action="store_true", help="black and white, edges: trace the light parts")
+                   help="black and white, centerline: brightness cutoff (default 0.45; Auto picks one); edges: edge threshold (default 0.65)")
+    p.add_argument("--invert", action="store_true", help="black and white, edges, centerline: trace the light parts")
     p.add_argument("--speckles", type=int, default=2, metavar="PX",
                    help="drop spots of up to this many pixels (default 2)")
     p.add_argument("--smooth-corners", type=float, default=1.0, metavar="0-1.34",
@@ -109,7 +109,7 @@ def options_from(args, picked=None):
                            "remove-all": engine.BG_REMOVE_ALL}[args.background] if args.background
         else base.remove_background if mode in (engine.COLORS, engine.GRAYS, engine.BRIGHTNESS_STEPS) else 0,
         threshold=threshold,
-        invert=args.invert,
+        invert=args.invert or (base.invert and mode == base.mode and mode in (engine.BRIGHTNESS, engine.CENTERLINE)),
         speckles=args.speckles,
         smooth_corners=args.smooth_corners,
         optimize=not args.no_optimize,
@@ -257,7 +257,10 @@ def run(argv):
             if args.no_auto:
                 options = options_from(args)
             else:
-                picked, info = engine.auto(*image.pixels(img))
+                # (with --mode: the settings that suit the picture in that mode, as the window's
+                # Auto settings command)
+                picked, info = engine.auto(*image.pixels(img),
+                                           mode=engine.MODES_BY_NAME[args.mode] if args.mode else None)
                 options = options_from(args, tracing.as_panel_shows(picked))   # (as the window's)
                 if args.enlarge == "auto" and info.enlarge:
                     enlarge_this = info.enlarge     # (line art: enlarged 4 times)

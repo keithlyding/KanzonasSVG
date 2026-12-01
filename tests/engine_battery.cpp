@@ -554,6 +554,18 @@ int main(int argc, char **argv)
             else if (a.mode < 0 || a.mode > 6 || a.scans < 2 || a.scans > 64 || a.remove_background < 0 ||
                      a.remove_background > 2 || !(a.threshold >= 0 && a.threshold <= 1))
                 errs.push_back("auto picked settings out of range");
+            // (1.5.7) Auto in a given mode: keeps it, settings in range; a mode that isn't one: refused
+            int want = rnd(r, -1, 6);
+            kz_options am;
+            kz_default_options(&am);
+            if (kz_auto_for(p.px.data(), p.w, p.h, p.stride, want, &am, &info) != KZ_OK)
+                errs.push_back("auto in a mode failed");
+            else if ((want >= 0 && am.mode != want) || am.scans < 2 || am.scans > 64 ||
+                     !(am.threshold >= 0 && am.threshold <= 1))
+                errs.push_back("auto in mode " + std::to_string(want) + " picked " + std::to_string(am.mode) +
+                               " or settings out of range");
+            if (kz_auto_for(p.px.data(), p.w, p.h, p.stride, rnd(r, 0, 1) ? 7 : -2, &am, &info) != KZ_ERROR)
+                errs.push_back("auto took a mode that isn't one");
         }
 
         double secs = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();

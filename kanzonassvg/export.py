@@ -104,8 +104,9 @@ def _short(v):
     return ("%.2f" % v).rstrip("0").rstrip(".")
 
 
-def shapes(svg):
-    """[(stroke?, (r, g, b), d)] bottom up."""
+def shapes(svg, widths=False):
+    """[(stroke?, (r, g, b), d)] bottom up; widths: [(stroke?, (r, g, b), d, stroke width)] (1 unit
+    unless the SVG gives one: centerlines with Keep line widths, since 1.5.7)."""
     out = []
     for style, d in _PATH.findall(svg):
         stroke = style.startswith("fill:none")
@@ -113,7 +114,12 @@ def shapes(svg):
         if not m:
             continue
         v = int(m.group(1), 16)
-        out.append((stroke, (v >> 16, v >> 8 & 255, v & 255), d))
+        color = (v >> 16, v >> 8 & 255, v & 255)
+        if widths:
+            w = re.search(r"stroke-width:([0-9.]+)", style)
+            out.append((stroke, color, d, float(w.group(1)) if w and stroke else 1.0))
+        else:
+            out.append((stroke, color, d))
     return out
 
 
@@ -176,8 +182,8 @@ def _page(svg, size):
 def to_pdf(svg, size=PIXELS):
     W, H, sx, sy = _page(svg, size)
     body = ["q", "%s 0 0 %s 0 %s cm" % (_num(sx), _num(-sy), _num(H)), "1 j 1 J"]
-    for stroke, color, d in shapes(svg):
-        body.append(_rgb(color) + (" RG 1 w" if stroke else " rg"))
+    for stroke, color, d, width in shapes(svg, widths=True):
+        body.append(_rgb(color) + (" RG %s w" % _num(width) if stroke else " rg"))
         body.extend(_ops(d, "m", "l", "c", "h"))
         body.append("S" if stroke else "f")
     body.append("Q")
@@ -221,8 +227,8 @@ def to_eps(svg, size=PIXELS):
         "gsave",
         "0 %s translate %s %s scale 1 setlinejoin 1 setlinecap" % (_num(H), _num(sx), _num(-sy)),
     ]
-    for stroke, color, d in shapes(svg):
-        lines.append("newpath " + _rgb(color) + " setrgbcolor" + (" 1 setlinewidth" if stroke else ""))
+    for stroke, color, d, width in shapes(svg, widths=True):
+        lines.append("newpath " + _rgb(color) + " setrgbcolor" + (" %s setlinewidth" % _num(width) if stroke else ""))
         lines.extend(_ops(d, "m", "l", "c", "h"))
         lines.append("stroke" if stroke else "fill")
     lines += ["grestore", "showpage", "%%EOF", ""]

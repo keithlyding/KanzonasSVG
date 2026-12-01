@@ -2,6 +2,21 @@
 
 Short, plain-language notes for each version; the release text on GitHub is made from them.
 
+## 1.5.7
+
+New:
+- **Auto settings keeps the mode you picked** and finds the best settings for it. In Black and
+  white and Centerline it sets the threshold so thin lines stay whole and a drawing's gray areas
+  stay out. (Auto settings for new pictures still picks the mode.)
+- **Centerline for CAD drawings:** it traces single lines along what's darker than the
+  Threshold (now shown for Centerline, with Invert), leaves gray areas out, and keeps each line's
+  width. Save as DXF gives open polylines.
+- Beside each number in the settings panel is its range (for example 0–1).
+
+Fixed:
+- Centerline strokes were drawn a quarter of a pixel wide on enlarged pictures, so the SVG looked
+  nearly empty; Keep line widths now gives each line its width, in the window, the SVG, PDF and EPS.
+
 ## 1.5.6
 
 Fixed:

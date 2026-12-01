@@ -32,6 +32,8 @@ MODES = [
 POTRACE_MODES = {engine.COLORS, engine.GRAYS, engine.BRIGHTNESS_STEPS, engine.BRIGHTNESS, engine.EDGES}
 MULTI_MODES = {engine.COLORS, engine.GRAYS, engine.BRIGHTNESS_STEPS}
 AUTOTRACE_MODES = {engine.AUTOTRACE, engine.CENTERLINE}
+# the modes that trace what's darker than Threshold (Centerline since 1.5.7): they share it
+DARK_MODES = {engine.BRIGHTNESS, engine.CENTERLINE}
 
 def help_html():
     """The help in the language in use."""
@@ -95,7 +97,12 @@ picture</b>). The bar has a <b>Size</b> slider, <b>Restore the picture</b> and <
 </ul>
 <h3>Auto settings</h3>
 <p>The <b>Auto settings</b> button (or <i>Trace &gt; Auto settings</i>, Ctrl+Shift+A) picks the
-settings for the picture: how many colors it needs (the fewest after which more colors no
+settings that suit the picture in the mode shown: it never changes the <b>Mode</b> you picked.
+In <b>Black and white</b> and <b>Autotrace: centerline</b> it sets the <b>Threshold</b> high
+enough to keep thin lines whole (their soft edges are lighter than their middle), but under the
+darkest gray area of the picture, so shaded areas stay out; on light lines on a dark background
+it turns <b>Invert</b> on. In the other modes it picks how many colors, grays or steps.
+<i>Auto settings for new pictures</i> (below) picks the mode too: how many colors it needs (the fewest after which more colors no
 longer make it visibly closer: a logo or a flat illustration gets exactly its colors, up to 64,
 a photo or painting a number up to 16 that keeps the file reasonable), <b>Smooth</b> when it has JPEG blotches or scan noise,
 <b>Background: Remove</b> when its background is transparent (so the SVG's is too), and
@@ -108,23 +115,31 @@ shapes. It also puts the curve settings (<b>Speckles</b>, <b>Smooth corners</b>,
 setting but <b>Snap shapes</b>, which stays as you set it. The status bar says what it picked. Change anything after: Auto doesn't change it
 back.</p>
 <p><i>Trace &gt; Auto settings for new pictures</i> (on at first) does this for every picture you
-open or paste; turn it off to keep your own settings for each new picture.</p>
+open or paste, and picks the mode as well; turn it off to keep your own settings for each new
+picture.</p>
 <h3>Modes</h3>
 <ul>
 <li><b>Colors</b>: the picture in a few flat colors, one layer per color. Best for logos.
 <b>Colors</b> sets how many (count the background too: a red logo on white is 2).</li>
 <li><b>Grays</b>: the same in shades of gray.</li>
 <li><b>Brightness steps</b>: layers of gray by brightness, from dark to light.</li>
-<li><b>Black and white</b>: one black shape for everything darker than <b>Threshold</b>.</li>
+<li><b>Black and white</b>: one black shape for everything darker than <b>Threshold</b> (for a
+drawing with gray areas, <b>Auto settings</b> puts it just under the gray).</li>
 <li><b>Edges</b>: the outlines of shapes, found by edge detection.</li>
 <li><b>Autotrace: colors</b>: colors traced with Autotrace instead of Potrace: fewer,
 looser curves.</li>
-<li><b>Autotrace: centerline</b>: lines along the middle of strokes (handwriting, line art)
-instead of outlines.</li>
+<li><b>Autotrace: centerline</b>: single lines along the middle of strokes (handwriting, line
+art) instead of outlines: what CAD and cutting programs want from a drawing (<i>Save as
+DXF</i> gives open polylines). Only what's darker than <b>Threshold</b> (lighter, with
+<b>Invert</b>) becomes lines, so a drawing's gray areas are left out; the lines keep their
+color. A line thinner than a pixel can be as light as a gray area: then no threshold keeps one
+and leaves out the other.</li>
 </ul>
 <p>The two Autotrace modes trace pictures up to 65,535 pixels wide and high (the Potrace modes
 have no such limit), and <b>Enlarge first</b> never goes past that.</p>
 <h3>Settings</h3>
+<p>Beside each number is its range (as <i>0–1</i>), smallest to largest; its tooltip says it
+too.</p>
 <ul>
 <li><b>Smooth</b>: evens out noise, JPEG blotches and texture before the colors are picked,
 while keeping edges sharp.</li>
@@ -150,7 +165,8 @@ move an edge by up to half a pixel, and evens out art that was a little uneven o
 it's yours to turn on (Auto leaves it as it is). Not in the Autotrace modes.</li>
 <li><b>Error threshold</b> and <b>Filter passes</b> (Autotrace): how closely curves follow
 the outline, and how much outlines are smoothed first.</li>
-<li><b>Keep line widths</b> (centerline): gives each line its width in the picture.</li>
+<li><b>Keep line widths</b> (centerline): gives each line its width in the picture (the
+SVG's stroke width, with round ends; the PDF and EPS too). Off: lines one pixel wide.</li>
 <li><b>Enlarge first</b>: traces the picture at 2 or 4 times its size, for smoother curves on
 small pictures. <i>Auto</i> does 2 times for pictures under 1000 pixels. The SVG keeps the
 picture's size either way. A picture is never enlarged past 40 megapixels (a big picture gains
@@ -952,7 +968,7 @@ class Worker(QThread):
                 return job.cancelled
 
             if job.auto:
-                job.options, job.auto_info = auto_options(job.img, job.options)
+                job.options, job.auto_info = auto_options(job.img, job.options, keep_mode=job.auto == "mode")
                 job.enlarge = job.auto_info.enlarge or tracing.AUTO
                 self.auto_done.emit(job.number, job.options, job.auto_info)
             if job.quick and not job.cancelled:
@@ -970,25 +986,32 @@ class Worker(QThread):
             self.failed.emit(job.number, str(e) or e.__class__.__name__)
 
 
-def auto_options(img, current):
+def auto_options(img, current, keep_mode=False):
     """The settings Auto picks for <img>: all of them (mode, colors, smoothing, background,
-    threshold, and the curve settings at the values that suit it). Returns (Options,
-    engine.AutoInfo); info.enlarge is Enlarge first (0: Auto)."""
-    picked, info = engine.auto(*image.pixels(img))
+    threshold, and the curve settings at the values that suit it). keep_mode (the Auto settings
+    command, since 1.5.7): in the mode of <current>, not one Auto picks (Auto for new pictures).
+    Returns (Options, engine.AutoInfo); info.enlarge is Enlarge first (0: Auto)."""
+    picked, info = engine.auto(*image.pixels(img), mode=current.mode if keep_mode else None)
     picked = tracing.as_panel_shows(picked)
-    # the threshold only when Auto picks Black and white (the panel shows it only then; otherwise
-    # the trace was made with another threshold than the one the panel keeps)
-    threshold = picked.threshold if picked.mode == engine.BRIGHTNESS else current.threshold
+    # the threshold and Invert only for Black and white and Centerline (the panel shows them only
+    # then; otherwise the trace was made with another threshold than the one the panel keeps;
+    # Edges keeps its own)
+    dark = picked.mode in DARK_MODES
+    threshold = picked.threshold if dark else current.threshold
+    invert = picked.invert if dark else (current.invert if picked.mode == engine.EDGES else False)
     # (the color edits stay: they're the user's, for this picture)
     # (Snap shapes stays as it is: it's a choice about the result, not something a picture needs)
-    return replace(picked, threshold=threshold, stack=True, invert=False, edits=current.edits,
+    return replace(picked, threshold=threshold, stack=True, invert=invert, edits=current.edits,
                    snap=current.snap), info
 
 
 def describe_auto(options, info):
     """What Auto picked, in a few words for the status bar."""
     if options.mode == engine.BRIGHTNESS:
-        parts = [tr("black and white")]
+        parts = [tr("black and white, threshold %s") % ("%.2f" % options.threshold)]
+    elif options.mode == engine.CENTERLINE:
+        parts = [tr("lines darker than %s") % ("%.2f" % options.threshold) if not options.invert
+                 else tr("lines lighter than %s") % ("%.2f" % options.threshold)]
     else:
         parts = [tr("%d colors") % options.scans]
         if info.photo:
@@ -1012,11 +1035,13 @@ class Settings(QScrollArea):
         super().__init__()
         self.setWidgetResizable(True)
         self.setMinimumWidth(270)
+        self.ranges = {}            # number box: the label beside it with its range (_ranged)
         box = QWidget()
         lay = QVBoxLayout(box)
 
         self.auto = QPushButton(tr("Auto settings"))
-        self.auto.setToolTip(tr("Pick the settings that suit this picture (you can change them after)"))
+        self.auto.setToolTip(tr("Pick the settings that suit this picture in the mode shown (you can change them "
+                                "after)"))
         lay.addWidget(self.auto)
 
         self.mode = QComboBox()
@@ -1031,7 +1056,7 @@ class Settings(QScrollArea):
         self.scans = QSpinBox(minimum=2, maximum=64, value=8)
         self.scans.setToolTip(tr("How many colors (count the background too)"))
         self.scans_label = QLabel(tr("Colors"))
-        f.addRow(self.scans_label, self.scans)
+        f.addRow(self.scans_label, self._ranged(self.scans))
         self.smooth = QCheckBox(tr("Smooth"), checked=True)
         self.smooth.setToolTip(tr("Even out noise and JPEG blotches first; edges stay sharp"))
         self.stack = QCheckBox(tr("Stack"), checked=True)
@@ -1060,7 +1085,7 @@ class Settings(QScrollArea):
                                   "Edges: higher finds fewer edges."))
         self.invert = QCheckBox(tr("Invert"))
         self.invert.setToolTip(tr("Trace the light parts instead"))
-        f.addRow(tr("Threshold"), self.threshold)
+        f.addRow(tr("Threshold"), self._ranged(self.threshold))
         f.addRow(self.invert)
         lay.addWidget(self.g_single)
 
@@ -1074,10 +1099,10 @@ class Settings(QScrollArea):
         self.optimize.setToolTip(tr("Join curve segments: smaller files"))
         self.tolerance = QDoubleSpinBox(minimum=0.0, maximum=5.0, singleStep=0.1, decimals=2, value=0.2)
         self.tolerance.setToolTip(tr("How far joining segments may move the curve"))
-        f.addRow(tr("Speckles"), self.speckles)
-        f.addRow(tr("Smooth corners"), self.corners)
+        f.addRow(tr("Speckles"), self._ranged(self.speckles))
+        f.addRow(tr("Smooth corners"), self._ranged(self.corners))
         f.addRow(self.optimize)
-        f.addRow(tr("Tolerance"), self.tolerance)
+        f.addRow(tr("Tolerance"), self._ranged(self.tolerance))
         self.snap = QCheckBox(tr("Snap shapes"))
         self.snap.setToolTip(tr("Make (all but) straight edges straight, level and upright ones exactly level and "
                              "upright, and round shapes perfect circles and ellipses: for cutting, CAD and clean "
@@ -1092,8 +1117,8 @@ class Settings(QScrollArea):
         self.filters = QSpinBox(minimum=0, maximum=20, value=4)
         self.filters.setToolTip(tr("Smoothing passes on outlines before fitting curves"))
         self.width = QCheckBox(tr("Keep line widths"), checked=True)
-        f.addRow(tr("Error threshold"), self.error)
-        f.addRow(tr("Filter passes"), self.filters)
+        f.addRow(tr("Error threshold"), self._ranged(self.error))
+        f.addRow(tr("Filter passes"), self._ranged(self.filters))
         f.addRow(self.width)
         lay.addWidget(self.g_auto)
 
@@ -1118,7 +1143,7 @@ class Settings(QScrollArea):
         self.size_info = QLabel()
         self.size_info.setWordWrap(True)
         row = QHBoxLayout()
-        row.addWidget(self.size_width, 1)
+        row.addWidget(self._ranged(self.size_width), 1)
         row.addWidget(self.size_unit, 1)
         f.addRow(tr("Saved width"), row)
         f.addRow(self.size_info)
@@ -1145,7 +1170,9 @@ class Settings(QScrollArea):
         self._unit = export.PX
         self.size_unit.currentIndexChanged.connect(self._unit_changed)
         self.size_width.valueChanged.connect(lambda _v: self.size_changed.emit())
-        self.size_width.setVisible(False)
+        self._show_size_width(False)
+        for b in self.ranges:       # (each box's tooltip says its range too)
+            b.setToolTip(b.toolTip() + "\n" + b.range_text)
         self._update_visible()
         # The panel's width never changes: its scroll bar is always there (grayed when there's
         # nothing to scroll). Coming and going (more colors, more rows of swatches) it made the
@@ -1187,16 +1214,42 @@ class Settings(QScrollArea):
     def current_mode(self):
         return self.mode.currentData()
 
+    def _ranged(self, box):
+        """box with its smallest and largest value beside it, in gray (as "0–1"; the owner:
+        the ranges have to be seen), and in its tooltip; added to the tooltip once it has one."""
+        def text(v):
+            s = box.textFromValue(v)
+            sep = box.locale().decimalPoint()
+            if sep in s:
+                s = s.rstrip("0").rstrip(sep)
+            return s
+        lo, hi = text(box.minimum()), text(box.maximum())
+        label = QLabel("%s–%s" % (lo, hi))
+        label.setForegroundRole(QPalette.ColorRole.PlaceholderText)
+        label.setToolTip(tr("From %s to %s") % (lo, hi))
+        self.ranges[box] = label
+        box.range_text = tr("From %s to %s") % (lo, hi)
+        holder = QWidget()
+        h = QHBoxLayout(holder)
+        h.setContentsMargins(0, 0, 0, 0)
+        h.addWidget(box, 1)
+        h.addWidget(label)
+        return holder
+
+    def _show_size_width(self, on):
+        self.size_width.setVisible(on)
+        self.ranges[self.size_width].setVisible(on)
+
     def _changed(self, *_):
         mode = self.current_mode()
         if mode != self._last_mode:
-            # each of Black and white and Edges keeps its own threshold
+            # Edges keeps its own threshold; Black and white and Centerline share one
             if self._last_mode == engine.EDGES:
                 self._edge = self.threshold.value()
-            elif self._last_mode == engine.BRIGHTNESS:
+            elif self._last_mode in DARK_MODES:
                 self._bw = self.threshold.value()
             self._last_mode = mode
-            if mode in (engine.EDGES, engine.BRIGHTNESS):
+            if mode == engine.EDGES or mode in DARK_MODES:
                 self.threshold.blockSignals(True)
                 self.threshold.setValue(self._edge if mode == engine.EDGES else self._bw)
                 self.threshold.blockSignals(False)
@@ -1212,7 +1265,7 @@ class Settings(QScrollArea):
         self.remove_bg.setVisible(mode in MULTI_MODES or mode == engine.AUTOTRACE)
         self.bg_label.setVisible(mode in MULTI_MODES or mode == engine.AUTOTRACE)
         self.scans_label.setText({engine.GRAYS: tr("Grays"), engine.BRIGHTNESS_STEPS: tr("Steps")}.get(mode, tr("Colors")))
-        self.g_single.setVisible(mode in (engine.BRIGHTNESS, engine.EDGES))
+        self.g_single.setVisible(mode in (engine.BRIGHTNESS, engine.EDGES, engine.CENTERLINE))
         self.g_potrace.setVisible(mode in POTRACE_MODES)
         self.g_auto.setVisible(mode in AUTOTRACE_MODES)
         self.width.setVisible(mode == engine.CENTERLINE)
@@ -1254,7 +1307,7 @@ class Settings(QScrollArea):
         if size.unit != export.PX:
             self.size_width.setValue(size.width)
         self._unit = size.unit
-        self.size_width.setVisible(size.unit != export.PX)
+        self._show_size_width(size.unit != export.PX)
         self.size_unit.blockSignals(False)
         self.size_width.blockSignals(False)
         self.size_changed.emit()
@@ -1274,7 +1327,7 @@ class Settings(QScrollArea):
             self.size_width.setValue(round(inches * (export.MM_PER_IN if unit == export.MM else 1.0), 2))
             self.size_width.blockSignals(False)
         self._unit = unit
-        self.size_width.setVisible(unit != export.PX)
+        self._show_size_width(unit != export.PX)
         self.size_changed.emit()
 
     # saved between runs
@@ -1294,7 +1347,7 @@ class Settings(QScrollArea):
                 qs.setValue("settings/" + name, w.value())
         qs.setValue("settings/edge_threshold", self._edge if self.current_mode() != engine.EDGES
                     else self.threshold.value())
-        qs.setValue("settings/bw_threshold", self._bw if self.current_mode() != engine.BRIGHTNESS
+        qs.setValue("settings/bw_threshold", self._bw if self.current_mode() not in DARK_MODES
                     else self.threshold.value())
         size = self.saved_size()
         qs.setValue("save/unit", size.unit)
@@ -1383,7 +1436,7 @@ class Settings(QScrollArea):
         self.stack.setChecked(o.stack)
         self.remove_bg.setCurrentIndex(max(0, self.remove_bg.findData(int(o.remove_background))))
         self.invert.setChecked(o.invert)
-        if o.mode == engine.BRIGHTNESS:
+        if o.mode in DARK_MODES:
             self.threshold.setValue(o.threshold)
             self._bw = o.threshold
         elif o.mode == engine.EDGES:
@@ -2301,7 +2354,7 @@ class MainWindow(QMainWindow):
             self.timer.start()
 
     def auto_settings(self):
-        self.start_trace(auto=True)
+        self.start_trace(auto="mode")   # (the command: in the mode shown; a new picture: any mode)
 
     def auto_new_changed(self, on):
         self.qs.setValue("trace/auto_new", int(on))
@@ -2314,7 +2367,7 @@ class MainWindow(QMainWindow):
             # stop the one running; this one starts when it has
             self.job.cancelled = True
             self.pending = True
-            self.pending_auto = self.pending_auto or auto
+            self.pending_auto = auto or self.pending_auto   # (the newest: a new picture's, or the command's)
             return
         auto = auto or self.pending_auto
         self.pending = False

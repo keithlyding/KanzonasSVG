@@ -35,7 +35,8 @@ struct Seg
 struct Shape
 {
     unsigned char r, g, b;
-    bool stroke;          // a centerline (stroked, 1 unit wide), else filled
+    bool stroke;          // a centerline (stroked), else filled
+    float width;          // a stroke's width (its stroke-width, since 1.5.7; else 1 unit)
     std::vector<Seg> segs; // closed outlines (filled) or the line itself (stroked)
     std::vector<float> nodes; // x, y of each point the path goes through (M, L and C ends): View > Show outlines
     float minx, miny, maxx, maxy;
@@ -183,6 +184,29 @@ Drawing *parse(char const *svg)
             s.r = hex2(&style[k + 8]);
             s.g = hex2(&style[k + 10]);
             s.b = hex2(&style[k + 12]);
+            s.width = 1;
+            size_t sw = style.find("stroke-width:");
+            if (sw != std::string::npos) {
+                // (written with a decimal point whatever the locale: read it the same way)
+                double v = 0, scale = 0;
+                for (size_t i = sw + 13; i < style.size(); i++) {
+                    char c = style[i];
+                    if (c >= '0' && c <= '9') {
+                        v = v * 10 + (c - '0');
+                        if (scale > 0) {
+                            scale *= 10;
+                        }
+                    } else if (c == '.' && scale == 0) {
+                        scale = 1;
+                    } else {
+                        break;
+                    }
+                }
+                v = scale > 0 ? v / scale : v;
+                if (v > 0 && v < 1e6) {
+                    s.width = (float)v;
+                }
+            }
         } else {
             pos = endTag;
             continue;
@@ -280,7 +304,7 @@ void render_rows(Drawing const &dr, unsigned char *out, int w, int stride, int r
     std::vector<float> acc((size_t)rows * (w + 2));
     for (auto const &s : dr.shapes) {
         // rows this shape touches, in this band
-        double half = s.stroke ? 0.5 * std::max(sx, sy) + 1 : 1;
+        double half = s.stroke ? 0.5 * s.width * std::max(sx, sy) + 1 : 1;
         int y0 = std::max(r0, (int)std::floor(s.miny * sy + oy - half));
         int y1 = std::min(r1, (int)std::ceil(s.maxy * sy + oy + half));
         if (y0 >= y1 || s.minx * sx + ox - half >= w) {
@@ -293,8 +317,63 @@ void render_rows(Drawing const &dr, unsigned char *out, int w, int stride, int r
                          (float)(g.y1 * sy + oy));
             }
         } else {
-            // a stroke 1 unit wide: each segment as a quad, all turning the same way
-            double hw = 0.5;
+            // a stroke s.width units wide: each segment as a quad, all turning the same way
+            double hw = 0.5 * s.width;
+            // round ends and corners (stroke-linecap and -linejoin round, as the SVG says and as
+            // the PDF and EPS are drawn), once the stroke is 2 pixels wide or more (1.5.7: the
+            // widths of Keep line widths): a disc at each end and at each turn of over 15
+            // degrees, wound as the quads are (the same sign: overlaps add, never cancel)
+            bool const round = s.width * std::max(sx, sy) >= 2;
+            constexpr double PI = 3.14159265358979323846;   // (M_PI isn't in Visual Studio's cmath)
+            auto disc = [&](double cx, double cy) {
+                int const n = 16;
+                float px[n], py[n];
+                for (int i = 0; i < n; i++) {
+                    double a = -2 * PI * i / n;        // (clockwise, as the quads: negative area)
+                    px[i] = (float)((cx + hw * std::cos(a)) * sx + ox);
+                    py[i] = (float)((cy + hw * std::sin(a)) * sy + oy);
+                }
+                for (int i = 0; i < n; i++) {
+                    add_line(acc, w, r0, y0, y1, px[i], py[i], px[(i + 1) % n], py[(i + 1) % n]);
+                }
+            };
+            for (size_t si = 0; round && si < s.segs.size(); si++) {
+                auto const &g = s.segs[si];
+                bool start = si == 0 || s.segs[si - 1].x1 != g.x0 || s.segs[si - 1].y1 != g.y0;
+                if (start) {
+                    disc(g.x0, g.y0);
+                }
+                bool end = si + 1 == s.segs.size() || s.segs[si + 1].x0 != g.x1 || s.segs[si + 1].y0 != g.y1;
+                if (end) {
+                    disc(g.x1, g.y1);
+                } else {
+                    auto const &nx = s.segs[si + 1];
+                    double ax = g.x1 - g.x0, ay = g.y1 - g.y0, bx = nx.x1 - nx.x0, by = nx.y1 - nx.y0;
+                    double la = std::hypot(ax, ay), lb = std::hypot(bx, by);
+                    if (la > 0 && lb > 0 && (ax * bx + ay * by) / (la * lb) < std::cos(15 * PI / 180)) {
+                        disc(g.x1, g.y1);
+                    } else if (la > 0 && lb > 0) {
+                        // a slight turn (a curve, drawn as many short pieces): the wedges between
+                        // the two pieces' ends, on both sides (the outer one left a gap: thick
+                        // curves came out streaked)
+                        double nax = -ay / la * hw, nay = ax / la * hw, nbx = -by / lb * hw, nby = bx / lb * hw;
+                        for (int side : {1, -1}) {
+                            double tx[3] = {g.x1, g.x1 + side * nax, g.x1 + side * nbx};
+                            double ty[3] = {g.y1, g.y1 + side * nay, g.y1 + side * nby};
+                            double area = (tx[1] - tx[0]) * (ty[2] - ty[0]) - (tx[2] - tx[0]) * (ty[1] - ty[0]);
+                            if (area > 0) {          // (wound as the quads: negative area)
+                                std::swap(tx[1], tx[2]);
+                                std::swap(ty[1], ty[2]);
+                            }
+                            for (int i = 0; i < 3; i++) {
+                                int j = (i + 1) % 3;
+                                add_line(acc, w, r0, y0, y1, (float)(tx[i] * sx + ox), (float)(ty[i] * sy + oy),
+                                         (float)(tx[j] * sx + ox), (float)(ty[j] * sy + oy));
+                            }
+                        }
+                    }
+                }
+            }
             for (auto const &g : s.segs) {
                 double dx = g.x1 - g.x0, dy = g.y1 - g.y0, len = std::hypot(dx, dy);
                 if (len == 0) {

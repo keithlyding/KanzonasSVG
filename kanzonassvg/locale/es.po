@@ -536,6 +536,10 @@ msgstr "Para programas de CAD, láser y corte: una capa por color"
 msgid "Free software under the GNU General Public License, version 2 or later. Source code:"
 msgstr "Software libre bajo la Licencia Pública General de GNU, versión 2 o posterior. Código fuente:"
 
+#: app.py:1217
+msgid "From %s to %s"
+msgstr "De %s a %s"
+
 #: updates.py:528
 msgid "GitHub sent an unexpected answer. Try again later."
 msgstr "GitHub envió una respuesta inesperada. Inténtelo más tarde."
@@ -744,9 +748,9 @@ msgstr "Pegar"
 msgid "Paste picture"
 msgstr "Pegar imagen"
 
-#: app.py:1007
-msgid "Pick the settings that suit this picture (you can change them after)"
-msgstr "Elige los ajustes que convienen a esta imagen (puede cambiarlos después)"
+#: app.py:1029
+msgid "Pick the settings that suit this picture in the mode shown (you can change them after)"
+msgstr "Elige los ajustes que convienen a esta imagen en el modo elegido (puede cambiarlos después)"
 
 #: app.py:2326
 msgid "Picking settings..."
@@ -1244,9 +1248,9 @@ msgstr "Ajustar a la ventana"
 msgid "background"
 msgstr "fondo"
 
-#: app.py:979
-msgid "black and white"
-msgstr "blanco y negro"
+#: app.py:997
+msgid "black and white, threshold %s"
+msgstr "blanco y negro, umbral %s"
 
 #: batch.py:87
 msgid "failed: %s"
@@ -1259,6 +1263,14 @@ msgstr "pulg."
 #: app.py:2139
 msgid "left out"
 msgstr "omitido"
+
+#: app.py:999
+msgid "lines darker than %s"
+msgstr "líneas más oscuras que %s"
+
+#: app.py:1000
+msgid "lines lighter than %s"
+msgstr "líneas más claras que %s"
 
 #: app.py:2559
 msgid "not found"

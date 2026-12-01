@@ -242,6 +242,11 @@ def library():
         ctypes.POINTER(_AutoInfo),
     ]
     lib.kz_auto.restype = ctypes.c_int
+    lib.kz_auto_for.argtypes = [   # (since 1.5.7: the mode, or -1)
+        ctypes.c_void_p, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.POINTER(_Options),
+        ctypes.POINTER(_AutoInfo),
+    ]
+    lib.kz_auto_for.restype = ctypes.c_int
     lib.kz_palette.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.POINTER(_Options),
                                ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int,
                                ctypes.POINTER(ctypes.c_int)]
@@ -354,8 +359,8 @@ def preview(rgba, width, height, stride=None, options=None):
     return out.raw
 
 
-def auto(rgba, width, height, stride=None):
-    """Recommended settings for a picture: (Options, AutoInfo)."""
+def auto(rgba, width, height, stride=None, mode=None):
+    """Recommended settings for a picture: (Options, AutoInfo); for the given mode, or any (None)."""
     lib = library()
     stride = stride or width * 4
     _check_image(rgba, width, height, stride)
@@ -364,7 +369,8 @@ def auto(rgba, width, height, stride=None):
     opts = _Options()
     info = _AutoInfo()
     info.size = ctypes.sizeof(_AutoInfo)
-    if lib.kz_auto(ctypes.addressof(buf), width, height, stride, ctypes.byref(opts), ctypes.byref(info)) != OK:
+    if lib.kz_auto_for(ctypes.addressof(buf), width, height, stride, -1 if mode is None else int(mode),
+                       ctypes.byref(opts), ctypes.byref(info)) != OK:
         raise TraceError(tr("Couldn't work out settings for this picture."))
     o = Options()
     for f in fields(o):

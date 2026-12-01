@@ -72,5 +72,6 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     kz_auto_info info;
     info.size = sizeof(info);
     kz_auto(px.data(), w, h, stride, &a, &info);
+    kz_auto_for(px.data(), w, h, stride, o.mode, &a, &info);   // (1.5.7: in the mode it was traced with)
     return 0;
 }

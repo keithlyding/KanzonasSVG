@@ -137,6 +137,14 @@ KZ_API int kz_auto(const unsigned char *rgba, int width, int height, int stride,
                    kz_auto_info *info);
 
 /*
+ * The same for the given mode (enum kz_mode; -1: any, as kz_auto): the settings that suit the
+ * picture traced that way (since 1.5.7): its number of colors (grays, steps), or for black and
+ * white and centerline the threshold and invert.
+ */
+KZ_API int kz_auto_for(const unsigned char *rgba, int width, int height, int stride, int mode,
+                       kz_options *o, kz_auto_info *info);
+
+/*
  * Drawing an SVG this engine wrote, for showing it (fast, on several cores; through ctypes it
  * doesn't hold Python's lock, which Qt's SVG renderer does). kz_drawing_open parses it once
  * (NULL if it can't); kz_drawing_render draws its viewBox into the rectangle at (left, top),

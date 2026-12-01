@@ -1186,6 +1186,61 @@ int autotrace_colors(kz_options const &o)
  */
 RgbMap autotrace_input(RgbMap const &map, kz_options const &o, RGB *background = nullptr)
 {
+    // Centerline (1.5.7): the lines are what Black and white would trace, the pixels darker than
+    // Threshold (lighter with Invert), drawn in their own average color; everything else is
+    // background. Two colors picked by the quantizer (as Inkscape's dialog) put a gray area in
+    // with the lines or a light line in with the background, depending on the picture: a
+    // drawing's gray bars came out as strokes through their middle.
+    if (o.mode == KZ_CENTERLINE) {
+        kz_options bw = o;
+        bw.mode = KZ_BRIGHTNESS;
+        auto gm = single_scan(map, bw, 0.0, o.threshold);
+        // the lines' color: their darkest 5%'s (lightest with Invert), not all of their pixels'
+        // (with the soft edges counted, and blurred by Enlarge first, black lines came out gray)
+        std::array<long long, 766> by_level{};
+        long long nline = 0;
+        for (size_t i = 0; i < gm.pixels.size(); i++) {
+            if (gm.pixels[i] == GrayMap::BLACK) {
+                auto c = map.pixels[i];
+                by_level[(size_t)c.r + c.g + c.b]++;
+                nline++;
+            }
+        }
+        int cut = o.invert ? 765 : 0;
+        for (long long seen = 0; cut >= 0 && cut <= 765; cut += o.invert ? -1 : 1) {
+            seen += by_level[cut];
+            if (seen * 20 >= nline) {
+                break;
+            }
+        }
+        long long n = 0, r = 0, g = 0, b = 0;
+        for (size_t i = 0; i < gm.pixels.size(); i++) {
+            auto c = map.pixels[i];
+            int level = (int)c.r + c.g + c.b;
+            if (gm.pixels[i] == GrayMap::BLACK && (o.invert ? level >= cut : level <= cut)) {
+                n++;
+                r += c.r;
+                g += c.g;
+                b += c.b;
+            }
+        }
+        RGB white = {255, 255, 255};
+        RGB ink = {0, 0, 0};
+        if (n) {
+            ink = {(unsigned char)(r / n), (unsigned char)(g / n), (unsigned char)(b / n)};
+        }
+        if (channel_diff(ink, white) <= 10) {
+            ink = {0, 0, 0};   // (a line as light as white would be left out as background)
+        }
+        RgbMap out(map.width, map.height);
+        for (size_t i = 0; i < gm.pixels.size(); i++) {
+            out.pixels[i] = gm.pixels[i] == GrayMap::BLACK ? ink : white;
+        }
+        if (background) {
+            *background = white;
+        }
+        return out;
+    }
     auto prep = prepared(map, fingerprint(map), true);
     auto imap = palette(map, prep->smoothed, autotrace_colors(o), &prep->histogram);
 
@@ -1370,6 +1425,26 @@ Shapes trace_autotrace(RgbMap const &map, kz_options const &o, Progress &progres
         RGB color = {list.color.r, list.color.g, list.color.b};
         std::string style = closed ? "fill:" + hex_color(color) + ";stroke:none"
                                    : "fill:none;stroke:" + hex_color(color);
+        if (!closed && splines->preserve_width && splines->width_weight_factor > 0) {
+            // (1.5.7) Keep line widths: the line's own width, twice the distance from its middle
+            // to its edge that Autotrace keeps in each point's z (times width_weight_factor),
+            // averaged along it, as Autotrace's own SVG writer has it (output-svg.c, 0.31.x),
+            // with round ends; it was never written, and the strokes were 1 unit wide whatever
+            // the lines were
+            double sum = 0;
+            int count = 0;
+            for (int i = 0; i < SPLINE_LIST_LENGTH(list); i++) {
+                auto const spline = SPLINE_LIST_ELT(list, i);
+                sum += START_POINT(spline).z + END_POINT(spline).z;
+                count += 2;
+            }
+            double w = count ? 2 * sum / count / splines->width_weight_factor : 0;
+            if (w > 0) {
+                style += ";stroke-width:";
+                put_number(style, std::max(1.0, w));
+                style += ";stroke-linecap:round;stroke-linejoin:round";
+            }
+        }
 
         Box box;
         box.add(px(START_POINT(SPLINE_LIST_ELT(list, 0))), py(START_POINT(SPLINE_LIST_ELT(list, 0))));
@@ -1537,6 +1612,118 @@ struct AutoResult
     kz_options o;
     kz_auto_info info;
 };
+
+/**
+ * Black and white and Centerline: the threshold (and Invert) Auto picks (1.5.7). A thin line's
+ * pixels are its ink mixed with the paper around it, so the threshold has to be well up toward
+ * the paper to keep them (a drawing's 1-pixel lines, enlarged 4 times as line art is: 26% of
+ * their pixels kept at 0.45, 99% at 0.65): three quarters of the way from the ink to the paper.
+ * But no higher than just under the darkest gray area of the picture (a flat area of its own
+ * level, as a drawing's shaded channels), which would come in with them. A photo (few flat
+ * pixels): the usual best split of its brightness (Otsu). Light ink on a dark background:
+ * Invert, the same the other way round.
+ */
+struct DarkCut
+{
+    double threshold;
+    bool invert;
+};
+
+DarkCut dark_cut(RgbMap const &full)
+{
+    int const w = full.width, h = full.height;
+    int const step = std::max(1, (int)std::sqrt((double)w * h / 1000000.0));
+    std::array<long long, 256> hist{}, flat{};
+    long long total = 0, nflat = 0;
+    auto lum = [&](int x, int y) {
+        auto c = full.pixels[(size_t)y * w + x];
+        return ((int)c.r + c.g + c.b) / 3;
+    };
+    for (int y = 0; y < h; y += step) {
+        for (int x = 0; x < w; x += step) {
+            int l = lum(x, y);
+            hist[l]++;
+            total++;
+            if (x > 0 && y > 0 && x + 1 < w && y + 1 < h && std::abs(lum(x - 1, y) - l) <= 2 &&
+                std::abs(lum(x + 1, y) - l) <= 2 && std::abs(lum(x, y - 1) - l) <= 2 &&
+                std::abs(lum(x, y + 1) - l) <= 2) {
+                flat[l]++;
+                nflat++;
+            }
+        }
+    }
+    DarkCut out{0.45, false};
+    if (total == 0) {
+        return out;
+    }
+    auto const &paper_hist = nflat ? flat : hist;
+    int paper = (int)(std::max_element(paper_hist.begin(), paper_hist.end()) - paper_hist.begin());
+    out.invert = paper < 128;
+    if (out.invert) {               // (worked out as dark ink on light paper, then turned back)
+        std::reverse(hist.begin(), hist.end());
+        std::reverse(flat.begin(), flat.end());
+        paper = 255 - paper;
+    }
+    double t;
+    if (nflat * 10 < total * 3) {
+        // a photo, a painting: Otsu's threshold (the split with the most variance between)
+        double sum = 0;
+        for (int l = 0; l < 256; l++) {
+            sum += (double)l * hist[l];
+        }
+        double best = -1, below = 0, sum_below = 0;
+        t = 128;
+        for (int l = 0; l < 255; l++) {
+            below += hist[l];
+            sum_below += (double)l * hist[l];
+            double above = total - below;
+            if (below == 0 || above == 0) {
+                continue;
+            }
+            double m0 = sum_below / below, m1 = (sum - sum_below) / above;
+            double between = below * above * (m0 - m1) * (m0 - m1);
+            if (between > best) {
+                best = between;
+                t = l + 1;
+            }
+        }
+    } else {
+        // the ink: the darkest levels with at least 0.2% of the picture
+        long long seen = 0;
+        int ink = 0;
+        while (ink < 255 && (seen += hist[ink]) * 500 < total) {
+            ink++;
+        }
+        t = ink + 0.75 * (paper - ink);
+        // gray areas: runs of flat levels between the ink and the paper, each at least 0.5% of
+        // the picture; under the darkest, by 8 levels (JPEG noise, a scan's grain)
+        for (int l = ink + 48; l <= paper - 24 && l < 256; l++) {
+            if (!flat[l]) {
+                continue;
+            }
+            int end = l;
+            long long n = 0, peak = 0;
+            while (end < 256 && end <= paper - 24 && flat[end]) {
+                n += flat[end];
+                peak = std::max(peak, flat[end]);
+                end++;
+            }
+            if (n * 200 >= total) {
+                int low = l;
+                while (low < end && flat[low] * 20 < peak) {
+                    low++;    // (its edge: where it has 5% of its most common level)
+                }
+                t = std::min(t, (double)(low - 8));
+                break;
+            }
+            l = end;
+        }
+        t = std::max(t, ink + 1.0);
+    }
+    t = std::clamp(t, 1.0, 255.0);
+    out.threshold = out.invert ? (256.0 - t) / 256.0 : t / 256.0;
+    return out;
+}
 
 /**
  * Pick settings for a picture: how many colors it needs (the fewest after which more
@@ -1836,7 +2023,9 @@ AutoResult choose_settings(unsigned char const *rgba, int width, int height, int
         RGB dark = two[0][0], light = two[0][1];
         if (sat(dark) <= 40 && sat(light) <= 40 && lum(dark) <= 110 && lum(light) >= 170) {
             res.o.mode = KZ_BRIGHTNESS;
-            res.o.threshold = (lum(dark) + lum(light)) / 2.0 / 256.0;
+            auto cut = dark_cut(full);          // (1.5.7; was halfway between the two colors)
+            res.o.threshold = cut.threshold;
+            res.o.invert = cut.invert;
         }
     }
     // A transparent background stays transparent.
@@ -2004,11 +2193,39 @@ int kz_preview(unsigned char const *rgba, int width, int height, int stride, kz_
 
 int kz_auto(unsigned char const *rgba, int width, int height, int stride, kz_options *o, kz_auto_info *info)
 {
-    if (!o || !valid_image(rgba, width, height, stride)) {
+    return kz_auto_for(rgba, width, height, stride, -1, o, info);
+}
+
+int kz_auto_for(unsigned char const *rgba, int width, int height, int stride, int mode, kz_options *o,
+                kz_auto_info *info)
+{
+    if (!o || !valid_image(rgba, width, height, stride) || mode < -1 || mode > KZ_CENTERLINE) {
         return KZ_ERROR;
     }
     try {
         auto res = choose_settings(rgba, width, height, stride);
+        if (mode >= 0) {
+            // (1.5.7) the settings that suit the picture in this mode: the number of colors it
+            // needs (2 at least), or for Black and white and Centerline the threshold
+            res.o.mode = mode;
+            res.o.scans = std::max(2, res.info.colors);
+            if (mode == KZ_BRIGHTNESS || mode == KZ_CENTERLINE) {
+                auto cut = dark_cut(to_rgbmap(rgba, width, height, stride));
+                res.o.threshold = cut.threshold;
+                res.o.invert = cut.invert;
+            } else if (mode == KZ_EDGES) {
+                kz_options d;
+                kz_default_options(&d);
+                res.o.threshold = d.threshold;
+                res.o.invert = 0;
+            } else {
+                res.o.invert = 0;
+            }
+            res.o.remove_background = res.info.transparent && mode != KZ_BRIGHTNESS && mode != KZ_EDGES &&
+                                              mode != KZ_CENTERLINE
+                                          ? KZ_BG_REMOVE
+                                          : KZ_BG_KEEP;
+        }
         *o = res.o;
         if (info) {
             int n = std::clamp(info->size, 0, (int)sizeof(kz_auto_info));
