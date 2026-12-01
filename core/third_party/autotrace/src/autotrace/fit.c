@@ -147,9 +147,9 @@ spline_list_array_type fitted_splines(pixel_outline_list_type pixel_outline_list
     LOG("\nFitting curve list #%u:\n", this_list);
 
     curve_list_splines = fit_curve_list(curves, fitting_opts, dist, exception);
+    /* (KanzonasSVG, as upstream e61325d) the caller frees the result, background color included,
+       with at_splines_free(): freeing the color here as well freed it twice */
     if (at_exception_got_fatal(exception)) {
-      if (char_splines.background_color)
-        at_color_free(char_splines.background_color);
       goto cleanup;
     }
     curve_list_splines.clockwise = curves.clockwise;
