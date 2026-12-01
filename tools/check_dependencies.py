@@ -20,7 +20,7 @@ import urllib.request
 
 WATCH_PYPI = ("PySide6_Essentials",)
 POTRACE_COPIED = "1.16"             # core/third_party/potrace
-AUTOTRACE_NEWEST_KNOWN = "0.31.12"  # the newest autotrace/autotrace tag on 2026-11-23, its fixes
+AUTOTRACE_NEWEST_KNOWN = "0.31.14"  # the newest autotrace/autotrace tag on 2026-12-01, its fixes
 # for the tracing code we carry brought over (core/third_party/autotrace/README.md)
 
 

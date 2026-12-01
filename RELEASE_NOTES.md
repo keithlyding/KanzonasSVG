@@ -2,6 +2,13 @@
 
 Short, plain-language notes for each version; the release text on GitHub is made from them.
 
+## 1.5.6
+
+Fixed:
+- **Security:** a fix from Autotrace's own project for a memory error (memory freed twice)
+  after an internal error while the Autotrace modes fit curves. It's very unlikely to happen
+  on a real picture, but it's fixed.
+
 ## 1.5.5
 
 Fixed:

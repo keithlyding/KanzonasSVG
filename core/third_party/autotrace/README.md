@@ -24,11 +24,20 @@ https://github.com/autotrace/autotrace. Changes for KanzonasSVG:
   background color is passed along instead of kept in a static variable.
 - `pxl-outline.c`: `find_centerline_pixels` checks `test_cancel` at each row (it only did after
   the whole picture).
-- Fixes from Autotrace's own releases (checked up to 0.31.12) to the code carried here:
+- Fixes from Autotrace's own releases (checked up to 0.31.14) to the code carried here:
   `find_centerline_pixels` counts rows and columns in `unsigned int` (169cdf3; a `signed short`
   went negative past 32,767 and read far outside the picture: a crash on Centerline);
   `find_one_outline`'s outline and `fit_one_spline`'s spline start zeroed (356e4e8, eb2f6ae);
-  `at_bitmap_copy` and `at_bitmap_init` multiply the size in `size_t` (ba1f172, c23e19d).
+  `at_bitmap_copy` and `at_bitmap_init` multiply the size in `size_t` (ba1f172, c23e19d);
+  `fitted_splines` no longer frees the background color on a fatal error, which
+  `at_splines_free` then freed again (e61325d, GHSA-7qjh-rrv3-frfw, in 0.31.13; KanzonasSVG
+  sets no message handler, so a fatal error goes on to the cleanup). 0.31.14's security fixes
+  (GHSA-c4w4-hw85-3m6v in the TGA reader, GHSA-rgh6-2qv6-hx52 in the PNM reader) are in the
+  file readers, left out here; 0.31.13's `at_splines_new_full` returning an uninitialized
+  result when cancelled (bf6e233) was already right in this copy (it allocates the result just
+  before fitting). Their changes to tracing itself (one fit for a border two colors share, the
+  points of centerlines on the pixel centers, right-angle corners after thinning, holes kept
+  with a background color, a pool of threads) aren't brought over: they change the SVG.
   The rest of 0.31.12's security fixes (GHSA-f57q-wgfx-9vp3, GHSA-4cx5-xpv3-hqq5) are in the
   file readers, left out here; the size they check (at most 65,535 pixels wide and high, what
   `at_bitmap` holds) KanzonasSVG's engine checks before calling Autotrace. Not brought over,
