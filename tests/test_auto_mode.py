@@ -160,8 +160,16 @@ class TestCenterline(unittest.TestCase):
         self.assertNotIn("fill:#", res.svg)                  # only strokes: lines, for CAD
         pic = render(res.svg, img.width(), img.height())
         widths = [float(v) for v in re.findall(r"stroke-width:([0-9.]+)", res.svg)]
-        about = ("threshold %.3f, enlarged %d, %d strokes, widths %s, colors %s, %d nodes, %d bytes"
-                 % (o.threshold, res.factor, res.shapes, sorted(widths)[:3] + sorted(widths)[-3:],
+        # (what's traced: the drawing's dark pixels, and the enlarged picture's line pixels as the
+        # engine sees them, to tell a different input from a different trace)
+        big = image.scaled(img, res.factor)
+        data, bw, bh, stride = image.pixels(big)
+        seen = engine.preview(data, bw, bh, stride, tracing.as_panel_shows(o))
+        ink = sum(1 for i in range(0, len(seen), 3) if seen[i] < 128 and seen[i + 1] < 128 and seen[i + 2] < 128)
+        dark = sum(1 for y in range(img.height()) for x in range(img.width()) if lum(img.pixelColor(x, y)) < o.threshold * 256)
+        about = ("threshold %.3f, enlarged %d (%dx%d, %d line pixels; the drawing's darker: %d), %d strokes, widths %s, "
+                 "colors %s, %d nodes, %d bytes"
+                 % (o.threshold, res.factor, bw, bh, ink, dark, res.shapes, sorted(widths)[:3] + sorted(widths)[-3:],
                     sorted(set(re.findall(r"stroke:#([0-9a-f]{6})", res.svg))), res.nodes, len(res.svg)))
         self.assertGreater(coverage(pic, lines, near=1), 0.95, about)
         self.assertEqual(coverage(pic, gray), 0, about)      # (two colors picked put the mid gray in)
