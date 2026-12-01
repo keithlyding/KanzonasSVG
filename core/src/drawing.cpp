@@ -320,10 +320,11 @@ void render_rows(Drawing const &dr, unsigned char *out, int w, int stride, int r
             // a stroke s.width units wide: each segment as a quad, all turning the same way
             double hw = 0.5 * s.width;
             // round ends and corners (stroke-linecap and -linejoin round, as the SVG says and as
-            // the PDF and EPS are drawn), once the stroke is 2 pixels wide or more (1.5.7: the
-            // widths of Keep line widths): a disc at each end and at each turn of over 15
-            // degrees, wound as the quads are (the same sign: overlaps add, never cancel)
-            bool const round = s.width * std::max(sx, sy) >= 2;
+            // the PDF and EPS are drawn; 1.5.7, with the widths of Keep line widths): a disc at
+            // each end and at each turn of over 15 degrees, wound as the quads are (the same
+            // sign: overlaps add, never cancel). At every width: only from 2 pixels on, a
+            // painting's centerlines drawn at its size were 2.4% off Qt's (tools/drawing_vs_qt.py)
+            bool const round = true;
             constexpr double PI = 3.14159265358979323846;   // (M_PI isn't in Visual Studio's cmath)
             auto disc = [&](double cx, double cy) {
                 int const n = 16;
