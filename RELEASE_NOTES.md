@@ -2,6 +2,13 @@
 
 Short, plain-language notes for each version; the release text on GitHub is made from them.
 
+## 1.5.5
+
+Fixed:
+- A very long, thin picture with a repeating one-pixel pattern (a checkerboard, fine stripes)
+  now traces in seconds: it could take many minutes in the Potrace modes. The SVGs are exactly
+  the same as before.
+
 ## 1.5.4
 
 Fixed:
