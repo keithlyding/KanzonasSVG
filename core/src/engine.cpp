@@ -1195,7 +1195,7 @@ RgbMap autotrace_input(RgbMap const &map, kz_options const &o, RGB *background =
         kz_options bw = o;
         bw.mode = KZ_BRIGHTNESS;
         auto gm = single_scan(map, bw, 0.0, o.threshold);
-        // the lines' color: their darkest 5%'s (lightest with Invert), not all of their pixels'
+        // the lines' color: their darkest 1%'s (lightest with Invert), not all of their pixels'
         // (with the soft edges counted, and blurred by Enlarge first, black lines came out gray)
         std::array<long long, 766> by_level{};
         long long nline = 0;
@@ -1209,7 +1209,7 @@ RgbMap autotrace_input(RgbMap const &map, kz_options const &o, RGB *background =
         int cut = o.invert ? 765 : 0;
         for (long long seen = 0; cut >= 0 && cut <= 765; cut += o.invert ? -1 : 1) {
             seen += by_level[cut];
-            if (seen * 20 >= nline) {
+            if (seen * 100 >= nline) {
                 break;
             }
         }

@@ -20,9 +20,9 @@ from tests.helpers import render
 LIGHT_GRAY, MID_GRAY = QColor(214, 214, 214), QColor(180, 180, 180)
 
 
-def drawing(ink=QColor(25, 25, 25), paper=QColor("white")):
+def drawing(ink=QColor(25, 25, 25), paper=QColor("white"), font="DejaVu Sans"):
     """A wiring diagram's kind of drawing: paper, two gray areas, thin anti-aliased lines (1 and
-    0.8 pixels), boxes, a circle, dashes and text."""
+    0.8 pixels), boxes, a circle, dashes and text (in <font>, or what the system has instead)."""
     img = QImage(400, 300, QImage.Format.Format_RGB32)
     img.fill(paper)
     p = QPainter(img)
@@ -42,7 +42,7 @@ def drawing(ink=QColor(25, 25, 25), paper=QColor("white")):
     p.setPen(dash)
     p.drawRect(QRectF(80, 120, 120, 60))
     p.setPen(QPen(ink, 1.0))
-    p.setFont(QFont("DejaVu Sans", 9))
+    p.setFont(QFont(font, 9))
     p.drawText(QPointF(210, 140), "Opto Output 1")
     p.end()
     return image.to_rgba(img)
@@ -153,32 +153,31 @@ class TestAutoInTheModeShown(unittest.TestCase):
 
 class TestCenterline(unittest.TestCase):
     def test_lines_darker_than_threshold_gray_left_out(self):
-        img = drawing()
-        lines, gray = line_and_gray(img)
-        o, info = engine.auto(*image.pixels(img), mode=engine.CENTERLINE)
-        res = tracing.trace_image(img, tracing.as_panel_shows(o), info.enlarge)
-        self.assertNotIn("fill:#", res.svg)                  # only strokes: lines, for CAD
-        pic = render(res.svg, img.width(), img.height())
-        widths = [float(v) for v in re.findall(r"stroke-width:([0-9.]+)", res.svg)]
-        # (what's traced: the drawing's dark pixels, and the enlarged picture's line pixels as the
-        # engine sees them, to tell a different input from a different trace)
-        big = image.scaled(img, res.factor)
-        data, bw, bh, stride = image.pixels(big)
-        seen = engine.preview(data, bw, bh, stride, tracing.as_panel_shows(o))
-        ink = sum(1 for i in range(0, len(seen), 3) if seen[i] < 128 and seen[i + 1] < 128 and seen[i + 2] < 128)
-        dark = sum(1 for y in range(img.height()) for x in range(img.width()) if lum(img.pixelColor(x, y)) < o.threshold * 256)
-        about = ("threshold %.3f, enlarged %d (%dx%d, %d line pixels; the drawing's darker: %d), %d strokes, widths %s, "
-                 "colors %s, %d nodes, %d bytes"
-                 % (o.threshold, res.factor, bw, bh, ink, dark, res.shapes, sorted(widths)[:3] + sorted(widths)[-3:],
-                    sorted(set(re.findall(r"stroke:#([0-9a-f]{6})", res.svg))), res.nodes, len(res.svg)))
-        self.assertGreater(coverage(pic, lines, near=1), 0.95, about)
-        self.assertEqual(coverage(pic, gray), 0, about)      # (two colors picked put the mid gray in)
-        # each line its own width, round ends, and the lines' own color (near the ink, not gray)
-        widths = [float(v) for v in re.findall(r"stroke-width:([0-9.]+)", res.svg)]
-        self.assertTrue(widths)
-        self.assertIn("stroke-linecap:round", res.svg)
-        for c in re.findall(r"stroke:#([0-9a-f]{6})", res.svg):
-            self.assertLess(max(int(c[i:i + 2], 16) for i in (0, 2, 4)), 0x60, c)
+        # (in three kinds of font: the first Windows build had another font for "DejaVu Sans", whose
+        # thin strokes made the lines' color lighter, and lines drawn in it at their own width
+        # weren't dark enough to count: where the strokes are is measured on them drawn black and
+        # 2 pixels wide, their color on its own)
+        for font in ("DejaVu Sans", "serif", "monospace"):
+            with self.subTest(font=font):
+                img = drawing(font=font)
+                lines, gray = line_and_gray(img)
+                o, info = engine.auto(*image.pixels(img), mode=engine.CENTERLINE)
+                res = tracing.trace_image(img, tracing.as_panel_shows(o), info.enlarge)
+                self.assertNotIn("fill:#", res.svg)          # only strokes: lines, for CAD
+                bold = re.sub(r"stroke:#[0-9a-f]{6}(;stroke-width:[0-9.]+)?", "stroke:#000000;stroke-width:%d" % (2 * res.factor),
+                              res.svg)
+                pic = render(bold, img.width(), img.height())
+                widths = [float(v) for v in re.findall(r"stroke-width:([0-9.]+)", res.svg)]
+                about = ("threshold %.3f, enlarged %d, %d strokes, widths %s, colors %s, %d nodes"
+                         % (o.threshold, res.factor, res.shapes, sorted(widths)[:3] + sorted(widths)[-3:],
+                            sorted(set(re.findall(r"stroke:#([0-9a-f]{6})", res.svg))), res.nodes))
+                self.assertGreater(coverage(pic, lines, near=1), 0.95, about)
+                self.assertEqual(coverage(pic, gray), 0, about)   # (two colors picked put the mid gray in)
+                # each line its own width, round ends, and the lines' own color (near the ink, not gray)
+                self.assertTrue(widths, about)
+                self.assertIn("stroke-linecap:round", res.svg)
+                for c in re.findall(r"stroke:#([0-9a-f]{6})", res.svg):
+                    self.assertLess(max(int(c[i:i + 2], 16) for i in (0, 2, 4)), 0x50, about)
 
     def test_without_line_widths_one_unit(self):
         img = drawing()
