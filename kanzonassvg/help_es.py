@@ -54,7 +54,13 @@ imagen</b>). La barra tiene un control de <b>Tamaño</b>, <b>Restaurar la imagen
 </ul>
 <h3>Ajustes automáticos</h3>
 <p>El botón <b>Ajustes automáticos</b> (o <i>Trazar &gt; Ajustes automáticos</i>, Ctrl+Mayús+A)
-elige los ajustes para la imagen: cuántos colores necesita (los mínimos a partir de los cuales
+elige los ajustes que convienen a la imagen en el modo elegido: nunca cambia el <b>Modo</b> que
+usted eligió. En <b>Blanco y negro</b> y <b>Autotrace: línea central</b> pone el <b>Umbral</b> lo
+bastante alto para conservar enteras las líneas finas (sus bordes suaves son más claros que su
+centro), pero por debajo del área gris más oscura de la imagen, para que las zonas sombreadas
+queden fuera; con líneas claras sobre un fondo oscuro activa <b>Invertir</b>. En los demás modos
+elige cuántos colores, grises o pasos. <i>Ajustes automáticos para imágenes nuevas</i> (abajo)
+elige también el modo: cuántos colores necesita (los mínimos a partir de los cuales
 más colores ya no la acercan visiblemente: un logotipo o una ilustración plana recibe
 exactamente sus colores, hasta 64; una foto o una pintura, un número de hasta 16 que mantiene el
 archivo razonable), <b>Suavizar</b> cuando tiene manchas de JPEG o ruido de escaneo,
@@ -69,8 +75,8 @@ ajustes de curvas (<b>Motas</b>, <b>Suavizar esquinas</b>, <b>Optimizar</b>,
 los ajustes menos <b>Ajustar formas</b>, que se queda como usted lo puso. La barra de estado dice
 qué eligió. Cambie lo que quiera después: los ajustes automáticos no lo deshacen.</p>
 <p><i>Trazar &gt; Ajustes automáticos para imágenes nuevas</i> (activado al principio) hace esto
-con cada imagen que abre o pega; desactívelo para conservar sus propios ajustes en cada imagen
-nueva.</p>
+con cada imagen que abre o pega, y elige también el modo; desactívelo para conservar sus propios
+ajustes en cada imagen nueva.</p>
 <h3>Modos</h3>
 <ul>
 <li><b>Colores</b>: la imagen en unos pocos colores planos, una capa por color. Lo mejor para
@@ -79,16 +85,23 @@ son 2).</li>
 <li><b>Grises</b>: lo mismo en tonos de gris.</li>
 <li><b>Escalones de brillo</b>: capas de gris según el brillo, de oscuro a claro.</li>
 <li><b>Blanco y negro</b>: una forma negra para todo lo que es más oscuro que el
-<b>Umbral</b>.</li>
+<b>Umbral</b> (en un dibujo con zonas grises, <b>Ajustes automáticos</b> lo pone justo por debajo
+del gris).</li>
 <li><b>Bordes</b>: los contornos de las formas, encontrados por detección de bordes.</li>
 <li><b>Autotrace: colores</b>: colores trazados con Autotrace en lugar de Potrace: curvas menos
 numerosas y más sueltas.</li>
-<li><b>Autotrace: línea central</b>: líneas por el centro de los trazos (escritura a mano,
-dibujos de líneas) en lugar de contornos.</li>
+<li><b>Autotrace: línea central</b>: líneas sencillas por el centro de los trazos (escritura a
+mano, dibujos de líneas) en lugar de contornos: lo que los programas de CAD y de corte esperan de
+un dibujo (<i>Guardar como DXF</i> da polilíneas abiertas). Solo lo que es más oscuro que el
+<b>Umbral</b> (más claro, con <b>Invertir</b>) se convierte en líneas, así que las zonas grises
+de un dibujo quedan fuera; las líneas conservan su color. Una línea más fina que un píxel puede
+ser tan clara como una zona gris: entonces ningún umbral conserva una y deja fuera la otra.</li>
 </ul>
 <p>Los dos modos de Autotrace trazan imágenes de hasta 65.535 píxeles de ancho y de alto (los
 modos de Potrace no tienen ese límite), y <b>Ampliar antes</b> nunca pasa de ahí.</p>
 <h3>Ajustes</h3>
+<p>Junto a cada número está su intervalo (como <i>0–1</i>), del menor al mayor; su
+información emergente también lo dice.</p>
 <ul>
 <li><b>Suavizar</b>: iguala el ruido, las manchas de JPEG y la textura antes de elegir los
 colores, manteniendo nítidos los bordes.</li>
@@ -116,7 +129,8 @@ usted (los ajustes automáticos lo dejan como está). No en los modos de Autotra
 <li><b>Umbral de error</b> y <b>Pasadas de filtro</b> (Autotrace): cuánto se ciñen las curvas
 al contorno, y cuánto se suavizan antes los contornos.</li>
 <li><b>Conservar el grosor de las líneas</b> (línea central): da a cada línea el grosor que
-tiene en la imagen.</li>
+tiene en la imagen (el grosor del trazo del SVG, con extremos redondeados; también en el PDF y el
+EPS). Desactivado: líneas de un píxel.</li>
 <li><b>Ampliar antes</b>: traza la imagen a 2 o 4 veces su tamaño, para curvas más suaves en
 imágenes pequeñas. <i>Automático</i> hace 2 veces en imágenes de menos de 1000 píxeles. El SVG
 conserva el tamaño de la imagen en todo caso. Una imagen nunca se amplía más allá de 40

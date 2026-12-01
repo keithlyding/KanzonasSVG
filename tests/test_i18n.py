@@ -50,6 +50,24 @@ class TestSpanishWindow(unittest.TestCase):
         i18n.use("en")
         self.tmp.cleanup()
 
+    def test_decimals_and_ranges_with_a_comma(self):
+        # (1.5.7) a comma is Spanish's decimal mark: the threshold Auto picked, the time traced and
+        # the colors' shares, in the window's texts ("0.67" read as English there)
+        self.assertEqual(i18n.decimal(0.672, 2), "0,67")
+        self.assertEqual(i18n.decimal(12.25, 1), "12,2")
+        text = app.describe_auto(app.engine.Options(mode=app.engine.CENTERLINE, threshold=0.67),
+                                 app.engine.AutoInfo(2, False, False, False, 0.0, False, 0))
+        self.assertIn("0,67", text)
+        from kanzonassvg import export
+        self.assertEqual(export._short(8.5417), "8,54")
+        # the number boxes write numbers as the computer's region does (Qt's), and their ranges
+        # as the box beside them: the same mark in both
+        s = self.w.settings
+        for box in (s.error, s.corners):
+            mark = box.locale().decimalPoint()
+            self.assertIn(mark, s.ranges[box].text())
+            self.assertIn(mark, box.text())
+
     def menus(self):
         out = {}
         for ma in self.w.menuBar().actions():

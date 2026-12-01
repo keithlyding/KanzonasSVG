@@ -71,6 +71,13 @@ def whole(n):
     return s.replace(",", ".") if language() == "es" else s
 
 
+def decimal(v, places):
+    """A number with <places> decimals, its decimal mark as the language writes it (0.67; in
+    Spanish 0,67)."""
+    s = "%.*f" % (places, v)
+    return s.replace(".", ",") if language() == "es" else s
+
+
 def po_path(lang):
     return os.path.join(os.path.dirname(os.path.abspath(__file__)), "locale", lang + ".po")
 

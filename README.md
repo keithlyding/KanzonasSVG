@@ -74,7 +74,9 @@ its controls.
    smoothing for JPEGs and scans, a transparent background kept transparent, black and white
    for a scan of dark lines, and for a drawing or plan of thin lines, its lines' colors and
    enlarging 4 times; every setting, the curve settings too) and the status bar says what it picked. Change any setting on the
-   right and the SVG updates.
+   right and the SVG updates (beside each number is its range). The **Auto settings** button
+   picks the settings for the mode shown, without changing it: in Black and white and
+   Centerline, a threshold that keeps thin lines whole and a drawing's gray areas out.
 3. To change the colors it's traced with, click a color on the picture or the SVG (or its
    swatch in the **Colors** box; Ctrl+click for several): the status bar says which color a
    click selects before you click, and the selected colors are marked on the SVG, everything
@@ -123,8 +125,9 @@ everywhere.
 ![A flat illustration traced with Auto settings: an orange sky with a pale yellow sun, purple mountains, a green hill, a blue lake, dark green pines, a cream house with a red roof and blue door, and pink, orange, yellow and lilac flowers in the grass; the SVG on the right matches it in 14 flat colors](docs/screenshot-landscape.png)
 
 Modes: **Colors** (best for logos: count the background as a color), Grays, Brightness steps,
-Black and white, Edges, Autotrace colors, and Autotrace centerline (lines along the middle of
-strokes). *Help > How to use KanzonasSVG* (F1) explains every setting.
+Black and white, Edges, Autotrace colors, and Autotrace centerline (single lines along the middle
+of what's darker than the threshold, each as wide as its line: for CAD, *Save as DXF* gives open
+polylines). *Help > How to use KanzonasSVG* (F1) explains every setting.
 
 ### Command line
 

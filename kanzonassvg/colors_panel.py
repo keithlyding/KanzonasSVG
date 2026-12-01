@@ -14,7 +14,7 @@ from PySide6.QtGui import QColor, QIcon, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import QApplication, QColorDialog, QGridLayout, QGroupBox, QHBoxLayout, QLabel, QMenu, \
     QPushButton, QToolButton, QVBoxLayout, QWidget
 
-from kanzonassvg import engine
+from kanzonassvg import engine, i18n
 from kanzonassvg.i18n import tr
 
 COLUMNS = 6
@@ -234,14 +234,14 @@ class ColorsPanel(QGroupBox):
             share = 100.0 * g.count / total
             first = g.members[0][0]
             if g.left_out:
-                tip = tr("%s, left out (%.1f%% of the picture)") % (hex_of(first), share)
+                tip = tr("%s, left out (%s%% of the picture)") % (hex_of(first), i18n.decimal(share, 1))
             elif len(g.members) > 1:
-                tip = tr("%s: %d colors merged (%s), %.1f%% of the picture") % (
-                    hex_of(g.color), len(g.members), ", ".join(hex_of(m) for m, _w in g.members), share)
+                tip = tr("%s: %d colors merged (%s), %s%% of the picture") % (
+                    hex_of(g.color), len(g.members), ", ".join(hex_of(m) for m, _w in g.members), i18n.decimal(share, 1))
             elif first != g.color:
-                tip = tr("%s, traced as %s (%.1f%% of the picture)") % (hex_of(first), hex_of(g.color), share)
+                tip = tr("%s, traced as %s (%s%% of the picture)") % (hex_of(first), hex_of(g.color), i18n.decimal(share, 1))
             else:
-                tip = tr("%s (%.1f%% of the picture)") % (hex_of(g.color), share)
+                tip = tr("%s (%s%% of the picture)") % (hex_of(g.color), i18n.decimal(share, 1))
             if g.background:
                 tip = tr("The background: %s. The same color inside the picture is a swatch of its own.") % tip
             b.setToolTip(tip)
@@ -419,8 +419,8 @@ class ColorsPanel(QGroupBox):
         menu = QMenu(self)
         menu.addSection(tr("Merge into"))
         for g in sorted(kept, key=lambda g: -g.count):
-            a = menu.addAction(swatch_icon(g.color, background=g.background), "%s  (%.1f%%)%s" % (
-                hex_of(g.color), 100.0 * g.count / total, "  " + tr("background") if g.background else ""))
+            a = menu.addAction(swatch_icon(g.color, background=g.background), "%s  (%s%%)%s" % (
+                hex_of(g.color), i18n.decimal(100.0 * g.count / total, 1), "  " + tr("background") if g.background else ""))
             a.setData(list(g.color))       # (the color on the action: wrappers of it compare unequal)
         menu.addSeparator()
         other = menu.addAction(tr("Another color..."))
