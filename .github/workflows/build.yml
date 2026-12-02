@@ -20,6 +20,16 @@ jobs:
   # Windows: the program folder (KanzonasSVG.exe and kanzonassvg-cli.exe) as a zip
   windows:
     runs-on: windows-latest
+    # (signing) only builds that publish take the code-signing environment and sign:
+    # pushes to main, as the publish job. Every other build takes unsigned-build: no secrets, no rules, and
+    # Azure trusts no token from it (GitHub makes that environment on its first run). The
+    # job's permissions replace the workflow's.
+    environment: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') && 'code-signing' || 'unsigned-build' }}
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      SIGN: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     outputs:
       version: ${{ steps.ver.outputs.version }}
     steps:
@@ -43,6 +53,63 @@ jobs:
 
       - name: Build the program folder (PyInstaller)
         run: python -m PyInstaller --noconfirm packaging/kanzonassvg.spec
+
+      - name: Find the tracing engine to sign (kzsvg.dll, wherever PyInstaller put it)
+        if: env.SIGN == 'true'
+        shell: pwsh
+        run: |
+          $dll = @(Get-ChildItem -Recurse dist\KanzonasSVG -Filter kzsvg.dll)
+          if ($dll.Count -ne 1) { throw "Expected one kzsvg.dll in the program folder, found $($dll.Count)" }
+          "KZSVG_DLL=$($dll[0].FullName)" >> $env:GITHUB_ENV
+
+      # (signing) a fresh Azure sign-in right before each signing step: the GitHub OIDC token
+      # it trades in is short-lived, and a long build could outlast it. (Signing actions pinned
+      # to a commit, like the attestation action: they vouch for the downloads.)
+      - name: Sign in to Azure for code signing (OIDC, no stored password)
+        if: env.SIGN == 'true'
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906  # v3.1.0
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Sign the programs and the tracing engine (Artifact Signing)
+        if: env.SIGN == 'true'
+        uses: azure/artifact-signing-action@c7ab2a863ab5f9a846ddb8265964877ef296ee82  # v2.0.0
+        with:
+          endpoint: ${{ vars.ARTIFACT_SIGNING_ENDPOINT }}
+          signing-account-name: ${{ vars.ARTIFACT_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.ARTIFACT_SIGNING_PROFILE }}
+          files: |
+            ${{ github.workspace }}\dist\KanzonasSVG\KanzonasSVG.exe
+            ${{ github.workspace }}\dist\KanzonasSVG\kanzonassvg-cli.exe
+            ${{ env.KZSVG_DLL }}
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+          description: KanzonasSVG
+          description-url: https://github.com/keithlyding/KanzonasSVG
+          # only the Azure CLI sign-in from the step before
+          exclude-environment-credential: true
+          exclude-workload-identity-credential: true
+          exclude-managed-identity-credential: true
+          exclude-shared-token-cache-credential: true
+          exclude-visual-studio-credential: true
+          exclude-visual-studio-code-credential: true
+          exclude-azure-cli-credential: false
+          exclude-azure-powershell-credential: true
+          exclude-azure-developer-cli-credential: true
+          exclude-interactive-browser-credential: true
+
+      - name: Check the signatures
+        if: env.SIGN == 'true'
+        shell: pwsh
+        run: |
+          foreach ($f in @("dist\KanzonasSVG\KanzonasSVG.exe", "dist\KanzonasSVG\kanzonassvg-cli.exe", "$env:KZSVG_DLL")) {
+            $s = Get-AuthenticodeSignature $f
+            Write-Host "$f : $($s.Status), $($s.SignerCertificate.Subject)"
+            if ($s.Status -ne 'Valid') { throw "$f isn't validly signed: $($s.StatusMessage)" }
+          }
 
       - name: License files
         shell: pwsh
@@ -101,6 +168,53 @@ jobs:
           if (-not (Test-Path $iscc)) { throw "Inno Setup isn't available" }
           & $iscc /DMyAppVersion=${{ steps.ver.outputs.version }} installer\KanzonasSVG.iss
           if ($LASTEXITCODE -ne 0) { throw "Installer build failed" }
+
+      # (signing) a fresh Azure sign-in right before each signing step: the GitHub OIDC token
+      # it trades in is short-lived, and a long build could outlast it. (Signing actions pinned
+      # to a commit, like the attestation action: they vouch for the downloads.)
+      - name: Sign in to Azure for code signing (OIDC, no stored password)
+        if: env.SIGN == 'true'
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906  # v3.1.0
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Sign the installer (Artifact Signing)
+        if: env.SIGN == 'true'
+        uses: azure/artifact-signing-action@c7ab2a863ab5f9a846ddb8265964877ef296ee82  # v2.0.0
+        with:
+          endpoint: ${{ vars.ARTIFACT_SIGNING_ENDPOINT }}
+          signing-account-name: ${{ vars.ARTIFACT_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.ARTIFACT_SIGNING_PROFILE }}
+          files: |
+            ${{ github.workspace }}\dist-installer\KanzonasSVG-v${{ steps.ver.outputs.version }}-setup.exe
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+          description: KanzonasSVG
+          description-url: https://github.com/keithlyding/KanzonasSVG
+          # only the Azure CLI sign-in from the step before
+          exclude-environment-credential: true
+          exclude-workload-identity-credential: true
+          exclude-managed-identity-credential: true
+          exclude-shared-token-cache-credential: true
+          exclude-visual-studio-credential: true
+          exclude-visual-studio-code-credential: true
+          exclude-azure-cli-credential: false
+          exclude-azure-powershell-credential: true
+          exclude-azure-developer-cli-credential: true
+          exclude-interactive-browser-credential: true
+
+      - name: Check the signatures
+        if: env.SIGN == 'true'
+        shell: pwsh
+        run: |
+          foreach ($f in @("dist-installer\KanzonasSVG-v${{ steps.ver.outputs.version }}-setup.exe")) {
+            $s = Get-AuthenticodeSignature $f
+            Write-Host "$f : $($s.Status), $($s.SignerCertificate.Subject)"
+            if ($s.Status -ne 'Valid') { throw "$f isn't validly signed: $($s.StatusMessage)" }
+          }
 
       - name: Test the installer (install, self test of the installed program, update, uninstall)
         timeout-minutes: 15
