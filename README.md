@@ -49,8 +49,9 @@ gh attestation verify KanzonasSVG-x86_64.AppImage --owner keithlyding
 ```
 
 (the same for the setup, the zip and `SHA256SUMS.txt`; the records are also listed under the
-repository's Actions > Attestations). It proves the file is genuine; Windows may still warn
-about the installer, which isn't code-signed.
+repository's Actions > Attestations). It proves the file is genuine. From 1.5.8 on, the Windows
+programs and the setup are also code-signed (publisher Keith Lyding); Windows SmartScreen may still
+warn about a new version until enough people have downloaded it.
 
 **Updates** (from 1.1 on): once a day KanzonasSVG asks GitHub whether a newer version is out
 (*Help > Check for updates automatically*; nothing about you or your pictures is sent) and says so
