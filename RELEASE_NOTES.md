@@ -2,6 +2,13 @@
 
 Short, plain-language notes for each version; the release text on GitHub is made from them.
 
+## 1.5.8
+
+New:
+- **The Windows programs and the setup are code-signed** (the publisher shows as Keith Lyding),
+  so Windows no longer calls KanzonasSVG an unknown publisher. SmartScreen may still warn about
+  a new version for a while, until enough people have downloaded it.
+
 ## 1.5.7
 
 New:
