@@ -2,6 +2,12 @@
 
 Short, plain-language notes for each version; the release text on GitHub is made from them.
 
+## 1.5.9
+
+Fixed:
+- **Security:** Qt, which KanzonasSVG uses to open pictures and draw its window, is updated to
+  6.12.1, with its fixes for security problems, among them one in reading SVG files.
+
 ## 1.5.8
 
 New:
