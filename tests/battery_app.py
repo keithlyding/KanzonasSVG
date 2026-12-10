@@ -139,6 +139,55 @@ def random_releases(rng):
     return out
 
 
+MANUAL_WORDS = ["dxf", "DXF", "  threshold  ", "umbral", "Ctrl+", "a", "zz qq", "[(*", "\\", "100%", "&amp;",
+                "<b>", "é", "\u00a0", "save as svg", "x" * 300, ""]
+
+
+def manual_step(rng, w, fails, seed, step):
+    """Help > User manual (1.5.10, the Kanzonas help window): opened (F1 or the menu), searched,
+    paged, its text size changed, closed; always the same window, its place found where it says."""
+    before = w.help
+    (w.a_help.trigger if rng.random() < 0.5 else w.show_help)()
+    h = w.help
+    if h is None or not h.isVisible() or (before is not None and h is not before):
+        fails.append("window seed %d step %d: the manual didn't open as one window" % (seed, step))
+        return
+    for _ in range(rng.randrange(1, 6)):
+        what = rng.choice(["find", "find", "next", "previous", "chapter", "topic", "size", "back", "forward", "link"])
+        if what == "find":
+            h.find.setText(rng.choice(MANUAL_WORDS))
+            h._search()
+        elif what == "next":
+            h.find_next()
+        elif what == "previous":
+            h.find_previous()
+        elif what == "chapter":
+            h.go(rng.randrange(-2, len(h.chapters) + 2))
+        elif what == "topic":
+            ch = rng.choice(h.chapters)
+            if ch.topics:
+                h.show_topic(rng.choice(ch.topics)[1])
+        elif what == "size":
+            h.text_size(rng.choice([-3, -1, 1, 4]))
+        elif what == "back":
+            h.back()
+        elif what == "forward":
+            h.forward()
+        elif what == "link":
+            from PySide6.QtCore import QUrl
+            h._link(QUrl(rng.choice(["#erasing", "#commands-file", "#nothing-here", "kzchapter:3", "kzchapter:-1"])))
+        if h.at >= 0 and what in ("next", "previous"):
+            i, start, length = h.matches[h.at]
+            if i != h.current or h.text.textCursor().selectionStart() != start:
+                fails.append("window seed %d step %d: the manual's place found isn't the one shown (%s)" % (seed, step, what))
+        if not -1 <= h.current < len(h.chapters):
+            fails.append("window seed %d step %d: the manual shows chapter %r" % (seed, step, h.current))
+    if h.chapters[-1].id != "commands":
+        fails.append("window seed %d step %d: All commands isn't the manual's last chapter" % (seed, step))
+    if rng.random() < 0.6:
+        h.close()
+
+
 def update_step(rng, w, fails, seed, step):
     """A newer release found (or not), with odd release data; the notice's buttons and the update
     box answered at random. Only GitHub pages may be opened, and nothing is downloaded."""
@@ -357,7 +406,7 @@ def check_window(steps, seed, fails):
                                  "update", "colors", "zoom", "move", "fit", "save", "copy", "reopen", "auto_new",
                                  "events", "new_version", "crop", "uncrop", "colors", "colors", "pick", "undo", "undo", "redo",
                                  "save", "saved_width", "many", "erase", "erase", "outlines", "recent",
-                                 "tool", "tool", "hover", "menu", "menu", "save_as", "wheel", "ribbon"])
+                                 "tool", "tool", "hover", "menu", "menu", "save_as", "wheel", "ribbon", "manual"])
             try:
                 if action == "open":
                     w.open_path(rng.choice(pics))
@@ -561,6 +610,8 @@ def check_window(steps, seed, fails):
                         w.a_collapse.trigger()
                     else:
                         r.setCurrentIndex(rng.randrange(r.count()))
+                elif action == "manual":
+                    manual_step(rng, w, fails, seed, step)
                 elif action == "new_version":
                     update_step(rng, w, fails, seed, step)
                 elif action == "auto_new":

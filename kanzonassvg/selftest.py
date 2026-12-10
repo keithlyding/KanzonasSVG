@@ -243,6 +243,26 @@ def run(argv):
             w.deleteLater()
         return "%d ribbon buttons, icons from the font (%d pixels in one)" % (len(buttons), inked)
 
+    def user_manual():
+        # Help > User manual in the program: the Kanzonas help window (help_window.py) is in it,
+        # with the manual's chapters, All commands made from the menus, and its search
+        from kanzonassvg import app as window, help_window
+        w = window.MainWindow()
+        try:
+            h = w.show_help()
+            assert isinstance(h, help_window.ManualDialog), type(h)
+            assert h.chapters[-1].id == "commands" and h.chapters[-2].id == "shortcuts", \
+                [c.id for c in h.chapters[-2:]]
+            assert "Save as DXF" in h.chapters[-1].body
+            h.find.setText("dxf")
+            assert h.find_next() and h.matches, "the search found nothing"
+            topics = sum(len(c.topics) for c in h.chapters)
+            h.close()
+        finally:
+            w.close()
+            w.deleteLater()
+        return "%d chapters, %d topics, template %s" % (len(h.chapters), topics, help_window.TEMPLATE_VERSION)
+
     def spanish():
         # View > Language: Español: the catalog and the help in the program, every text
         # translated, and Qt's own Spanish (its buttons and dialogs) found
@@ -257,7 +277,7 @@ def run(argv):
             t = i18n.install_qt(app)
             assert t is not None, "Qt's Spanish (qtbase_es.qm) isn't in the program"
             app.removeTranslator(t)
-            assert HELP_HTML_ES.count("<h3>") >= 15
+            assert HELP_HTML_ES.count("<h3 id=") >= 30, HELP_HTML_ES.count("<h3 id=")
         finally:
             i18n.use("en")
         return "%d texts in Spanish; Qt's own Spanish found" % len(i18n.load("es"))
@@ -298,7 +318,7 @@ def run(argv):
                      ("big picture speed", big_picture), ("window opens and traces", window_opens),
                      ("command line", command_line), ("color edits", color_edits), ("saving", saving),
                      ("converting many", converting_many), ("outlines and erasing", outlines_and_erasing),
-                     ("ribbon and tools", ribbon_and_tools), ("Spanish", spanish),
+                     ("ribbon and tools", ribbon_and_tools), ("user manual", user_manual), ("Spanish", spanish),
                      ("update check", update_check)]:
         check(name, fn)
 

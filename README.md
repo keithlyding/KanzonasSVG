@@ -99,7 +99,7 @@ the wheel only once clicked into, so scrolling the panel never changes them.
 **Seeing and fixing**: *View > Show outlines* (Ctrl+L) shows the SVG as its outlines and
 nodes; **Erase** (*Trace > Erase on the picture*, Ctrl+E) wipes out parts of the picture before
 tracing (a watermark, a smudge, text beside a logo), a circle showing the eraser's size, with Undo; *File > Open recent* lists the last 10
-pictures. The help (F1) is in chapters, with a search.
+pictures. *Help > User manual* (F1) is in chapters, with a search and a list of every command.
 
 **Many pictures at once**: *File > Convert many pictures...* (Ctrl+Shift+O), or pick or drag
 in several pictures (or a folder). Each is traced with Auto settings for it, or with the settings
@@ -128,7 +128,7 @@ everywhere.
 Modes: **Colors** (best for logos: count the background as a color), Grays, Brightness steps,
 Black and white, Edges, Autotrace colors, and Autotrace centerline (single lines along the middle
 of what's darker than the threshold, each as wide as its line: for CAD, *Save as DXF* gives open
-polylines). *Help > How to use KanzonasSVG* (F1) explains every setting.
+polylines). *Help > User manual* (F1) explains every setting.
 
 ### Command line
 

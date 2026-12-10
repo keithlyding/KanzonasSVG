@@ -19,12 +19,33 @@ zip and an installer (job `windows`, `installer/KanzonasSVG.iss`) and a Linux Ap
   the next one.
 
 ## Every user-facing change updates, in the same commit
-1. The help (`HELP_HTML` in `kanzonassvg/app.py`, F1): new or changed settings, menu commands,
-   shortcuts. The test "help mentions every menu command" fails if a menu command is missing.
+1. The user manual (`HELP_HTML` in `kanzonassvg/manual.py`, and the Spanish `HELP_HTML_ES` in
+   `kanzonassvg/help_es.py`; Help > User manual, F1): new or changed settings, menu commands,
+   shortcuts, written as the help template's SPEC.md says (see "Help template" below). The test
+   "help mentions every menu command" fails if a menu command is missing; a new menu command
+   also needs a tooltip saying what it does (All commands shows it; a test fails without one).
 2. `__version__` in `kanzonassvg/__init__.py`.
 3. `CHANGELOG.md` (a row) and `RELEASE_NOTES.md` (a `## <version>` section; publishing fails
    without it).
 4. `README.md` when what it says changes.
+
+## Help template
+The help window is the Kanzonas help template, shared by every Kanzonas app (the owner's
+decision, 10 Dec 2026), kept in the Kanzonas-Site repository's `help/` folder, the single source
+of truth for it, as `brand/` is for the logos: `help/help_window.py` (the window), `help/SPEC.md`
+(how to call it, the look, and how to write a manual for it: read it before changing the manual)
+and `help/README.md`.
+- Never edit `kanzonassvg/help_window.py` here. A change to the window or the template is made
+  in Kanzonas-Site first, with the owner's approval through the Kanzonas-Site session; then, on a
+  branch here, `python tools/update_help.py <Kanzonas-Site commit> --sha256 <its SHA-256>`
+  copies it in unchanged and records it in `assets/HELP_SOURCE.txt`
+  (tests/test_help_source.py fails if the copy doesn't match the record).
+- The help's contents are KanzonasSVG's own: the manual (`kanzonassvg/manual.py`,
+  `kanzonassvg/help_es.py`, the same chapter and topic ids in the same order) and its All
+  commands chapter (`manual.commands_html`, made from the menus).
+- Every change to the help (the manual's text, its All commands chapter) is checked with the
+  Kanzonas-Site session before it merges: send it what changes (with a picture when it shows),
+  one message per change; it checks the change against SPEC.md and answers.
 
 ## Testing (the owner's rule, as in KanzonasPDF and KanzonasCAD: exhaustive on major revisions,
 ## lighter on minor ones)

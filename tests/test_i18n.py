@@ -93,11 +93,11 @@ class TestSpanishWindow(unittest.TestCase):
 
     def test_the_help_window_in_spanish(self):
         h = self.w.show_help()
-        self.assertEqual(h.windowTitle(), "Cómo usar KanzonasSVG")
-        self.assertEqual(len(h.titles), len(re.findall("<h3>", app.HELP_HTML)), "chapters differ")
-        self.assertEqual(h.titles[0], "Hacer un SVG")
-        h.search.setText("dxf")
-        self.assertRegex(h.found.text(), r"^1 de \d+$")
+        self.assertEqual(h.windowTitle(), "Manual del usuario de KanzonasSVG")
+        self.assertEqual(len(h.chapters), len(re.findall("<h2 id=", app.HELP_HTML)) + 1, "chapters differ")
+        self.assertEqual(h.chapters[0].title, "Primeros pasos")
+        self.assertEqual(h.chapters[0].topics[0], ("making-an-svg", "Hacer un SVG"))
+        h.close()
 
     def test_a_trace_in_spanish(self):
         self.w.set_image(logo(), None)

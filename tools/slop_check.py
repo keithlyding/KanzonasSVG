@@ -81,8 +81,8 @@ def readers_text():
         if os.path.exists(os.path.join(ROOT, f)):
             out.append((f, read(f)))
     from kanzonassvg import app
-    out.append(("the help (app.HELP_HTML)", app.HELP_HTML))
-    for f in ("kanzonassvg/app.py", "kanzonassvg/cli.py", "kanzonassvg/updates.py", "kanzonassvg/image.py",
+    out.append(("the user manual (manual.HELP_HTML)", app.HELP_HTML))
+    for f in ("kanzonassvg/app.py", "kanzonassvg/manual.py", "kanzonassvg/cli.py", "kanzonassvg/updates.py", "kanzonassvg/image.py",
               "kanzonassvg/engine.py", "kanzonassvg/tracing.py", "kanzonassvg/colors_panel.py"):
         tree = ast.parse(read(f))
         strings = [n.value for n in ast.walk(tree) if isinstance(n, ast.Constant) and isinstance(n.value, str)]
@@ -164,7 +164,11 @@ def check():
         title = ma.text().replace("&", "")
         menus[title] = {a.text().replace("&", "").rstrip(".").strip() for a in ma.menu().actions() if a.text()}
     w.close()
-    named = re.findall(r"<i>([A-Z][a-z]+) &gt; ([^<]+?)</i>", app.HELP_HTML)
+    # (the manual names a command in bold, or in italics, with its menu; and in its "where" lines,
+    # where it is: "Trace &gt; Auto settings; the Auto settings button")
+    named = re.findall(r"<[bi]>([A-Z][a-z]+) &gt; ([^<]+?)</[bi]>", app.HELP_HTML)
+    for where in re.findall(r'<p class="where">(.*?)</p>', app.HELP_HTML, re.S):
+        named += re.findall(r"(?:^|;)\s*([A-Z][a-z]+) &gt; ([^;<]+)", where)
     named += re.findall(r"\*([A-Z][a-z]+) > ([^*]+?)\*", read("README.md"))
     for menu, cmd in named:
         cmd = " ".join(cmd.split()).rstrip(".").strip()
