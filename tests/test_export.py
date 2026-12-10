@@ -177,8 +177,9 @@ class TestPicture(unittest.TestCase):
         png = self.read(export.render(svg, "png"))
         self.assertTrue(png.hasAlphaChannel())
         self.assertEqual(png.pixelColor(0, 0).alpha(), 0)
-        a = np.frombuffer(png.convertToFormat(QImage.Format.Format_RGBA8888).constBits(), np.uint8)
-        alpha = a.reshape(png.height(), png.width() * 4)[:, 3::4]
+        rgba = png.convertToFormat(QImage.Format.Format_RGBA8888)   # (kept: the array reads its memory)
+        a = np.frombuffer(rgba.constBits(), np.uint8).reshape(rgba.height(), rgba.bytesPerLine())
+        alpha = a[:, 3:rgba.width() * 4:4].copy()
         self.assertGreater((alpha == 255).mean(), 0.05)          # (the logo itself: solid)
         self.assertGreater((alpha == 0).mean(), 0.3)             # (around it: see-through)
         jpg = self.read(export.render(svg, "jpg"))
