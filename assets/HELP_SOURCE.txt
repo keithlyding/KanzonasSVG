@@ -1,0 +1,8 @@
+# KanzonasSVG's help window (Help > User manual, F1) is the Kanzonas help template,
+# kept in Kanzonas-Site (help/), the single source of truth for it. Don't edit
+# kanzonassvg/help_window.py here: change it there, then run tools/update_help.py with the new commit
+# (tests/test_help_source.py checks the copy against this record).
+repo: https://github.com/keithlyding/Kanzonas-Site
+commit: ecc00e87c4f7c2ba306016505978d9375f3ac1b4
+template version: 3.0.2
+kanzonassvg/help_window.py: help/help_window.py sha256 9dc7570dc6969f9c56c3918f2d7a8b44121ec62bf8665b2458c71f62e24f3b0c

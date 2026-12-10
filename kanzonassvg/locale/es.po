@@ -29,10 +29,6 @@ msgstr "%d ediciones de color ya no corresponden a ningún color (vuelven a apli
 msgid "%d colors"
 msgstr "%d colores"
 
-#: help_window.py:172
-msgid "%d of %d"
-msgstr "%d de %d"
-
 #: batch.py:275
 msgid "%d pictures"
 msgstr "%d imágenes"
@@ -568,10 +564,6 @@ msgstr "Cuánto puede mover la curva unir segmentos"
 msgid "How many colors (count the background too)"
 msgstr "Cuántos colores (cuente también el fondo)"
 
-#: app.py:1616
-msgid "How to use KanzonasSVG"
-msgstr "Cómo usar KanzonasSVG"
-
 #: batch.py:141
 msgid "In this folder:"
 msgstr "En esta carpeta:"
@@ -668,17 +660,9 @@ msgstr "Modo"
 msgid "More in {group}: {commands}"
 msgstr "Más en {group}: {commands}"
 
-#: help_window.py:42
-msgid "Next"
-msgstr "Siguiente"
-
 #: batch.py:140
 msgid "Next to each picture"
 msgstr "Junto a cada imagen"
-
-#: help_window.py:154
-msgid "No matches"
-msgstr "Sin coincidencias"
 
 #: app.py:1828
 msgid "No pictures yet"
@@ -771,10 +755,6 @@ msgstr "Imágenes"
 #: batch.py:104
 msgid "Pictures (drag more in, or add them):"
 msgstr "Imágenes (arrastre más aquí, o añádalas):"
-
-#: help_window.py:41
-msgid "Previous"
-msgstr "Anterior"
 
 #: app.py:2095
 msgid "Put back"
@@ -927,10 +907,6 @@ msgstr "Guardando %s..."
 #: app.py:1044
 msgid "Scan"
 msgstr "Escaneo"
-
-#: help_window.py:38
-msgid "Search the help (Ctrl+F)"
-msgstr "Buscar en la ayuda (Ctrl+F)"
 
 #: app.py:1585
 msgid "Select colors"
@@ -1303,3 +1279,235 @@ msgstr "líneas finas: ampliado %d veces antes"
 #: app.py:987
 msgid "transparent background kept"
 msgstr "fondo transparente conservado"
+
+#: app.py:1365
+msgid "User manual"
+msgstr "Manual del usuario"
+
+#: app.py:1381
+msgid "Open a picture to trace"
+msgstr "Abrir una imagen para trazarla"
+
+#: app.py:1382
+msgid "Trace and save a list of pictures in one go"
+msgstr "Trazar y guardar una lista de imágenes de una vez"
+
+#: app.py:1383
+msgid "Trace a picture copied in another program"
+msgstr "Trazar una imagen copiada en otro programa"
+
+#: app.py:1384
+msgid "Save to the file saved last (asks where the first time)"
+msgstr "Guardar en el último archivo guardado (la primera vez pregunta dónde)"
+
+#: app.py:1385
+msgid "Save the SVG, for vector editors, cutting machines and web pages"
+msgstr "Guardar el SVG, para editores vectoriales, máquinas de corte y páginas web"
+
+#: app.py:1386
+msgid "Save it as a PDF: one page the size of the picture"
+msgstr "Guardarlo como PDF: una página del tamaño de la imagen"
+
+#: app.py:1387
+msgid "Save it as an EPS, for printers, sign makers and programs that don't read SVG"
+msgstr "Guardarlo como EPS, para imprentas, rotulistas y programas que no leen SVG"
+
+#: app.py:1388
+msgid "Copy the SVG, to paste it into Inkscape, Illustrator or another program"
+msgstr "Copiar el SVG, para pegarlo en Inkscape, Illustrator u otro programa"
+
+#: app.py:1389
+msgid "Close KanzonasSVG"
+msgstr "Cerrar KanzonasSVG"
+
+#: app.py:1390
+msgid "Go back to the SVG before: its settings, color edits, crop and erasing"
+msgstr "Volver al SVG anterior: sus ajustes, ediciones de color, recorte y lo borrado"
+
+#: app.py:1391
+msgid "Go forward again after Undo"
+msgstr "Avanzar de nuevo después de Deshacer"
+
+#: app.py:1392
+msgid "Show the picture with its colors reduced, as it will be traced"
+msgstr "Mostrar la imagen con sus colores reducidos, tal como se trazará"
+
+#: app.py:1393
+msgid "Show the SVG as its outlines, with its nodes"
+msgstr "Mostrar el SVG como sus contornos, con sus nodos"
+
+#: app.py:1394
+msgid "Zoom in on both sides"
+msgstr "Acercar los dos lados"
+
+#: app.py:1395
+msgid "Zoom out on both sides"
+msgstr "Alejar los dos lados"
+
+#: app.py:1396
+msgid "Show the whole picture"
+msgstr "Mostrar la imagen entera"
+
+#: app.py:1397
+msgid "One pixel of the picture on one pixel of the screen"
+msgstr "Un píxel de la imagen en un píxel de la pantalla"
+
+#: app.py:1398
+msgid "Show only the ribbon's tab names (double-clicking a tab does the same)"
+msgstr "Mostrar solo los nombres de las pestañas de la cinta (un doble clic en una pestaña hace lo mismo)"
+
+#: app.py:1399
+msgid "Trace again whenever a setting changes"
+msgstr "Trazar de nuevo cada vez que cambia un ajuste"
+
+#: app.py:1400
+msgid "Trace the picture again now"
+msgstr "Trazar la imagen de nuevo ahora"
+
+#: app.py:1401
+msgid "Pick the settings that suit this picture in the mode shown"
+msgstr "Elegir los ajustes que convienen a esta imagen en el modo elegido"
+
+#: app.py:1402
+msgid "Pick the mode and the settings for every picture opened or pasted"
+msgstr "Elegir el modo y los ajustes para cada imagen que se abre o se pega"
+
+#: app.py:1403
+msgid "Put every setting back to how it started, and clear the color edits"
+msgstr "Devolver todos los ajustes a como empezaron, y borrar las ediciones de color"
+
+#: app.py:1404
+msgid "Bring the whole picture back"
+msgstr "Devolver la imagen entera"
+
+#: app.py:1405
+msgid "Make the eraser smaller"
+msgstr "Hacer el borrador más pequeño"
+
+#: app.py:1406
+msgid "Make the eraser bigger"
+msgstr "Hacer el borrador más grande"
+
+#: app.py:1407
+msgid "Bring back everything erased"
+msgstr "Devolver todo lo borrado"
+
+#: app.py:1408
+msgid "Unselect every color (Esc)"
+msgstr "Deseleccionar todos los colores (Esc)"
+
+#: app.py:1409
+msgid "How to use KanzonasSVG: every tool, setting and command"
+msgstr "Cómo usar KanzonasSVG: cada herramienta, ajuste y comando"
+
+#: app.py:1410
+msgid "Ask GitHub now whether a newer version is out"
+msgstr "Preguntar ahora a GitHub si hay una versión más nueva"
+
+#: app.py:1411
+msgid "Once a day, ask GitHub whether a newer version is out"
+msgstr "Una vez al día, preguntar a GitHub si hay una versión más nueva"
+
+#: app.py:1412
+msgid "The version, where the tracing comes from, and the license"
+msgstr "La versión, de dónde viene el trazado y la licencia"
+
+#: app.py:1418
+msgid "The last 10 pictures opened (Clear the list empties it)"
+msgstr "Las últimas 10 imágenes abiertas (Vaciar la lista la vacía)"
+
+#: app.py:1419
+msgid "Use the system's language, from the next start"
+msgstr "Usar el idioma del sistema, desde la próxima vez que se abra"
+
+#: app.py:1420
+msgid "Use English, from the next start"
+msgstr "Usar el inglés, desde la próxima vez que se abra"
+
+#: app.py:1421
+msgid "Use Spanish, from the next start"
+msgstr "Usar el español, desde la próxima vez que se abra"
+
+#: app.py:2355
+msgid "KanzonasSVG user manual"
+msgstr "Manual del usuario de KanzonasSVG"
+
+#: app.py:2356
+msgid "All commands"
+msgstr "Todos los comandos"
+
+#: help_window.py:178
+msgid "Contents"
+msgstr "Contenido"
+
+#: help_window.py:249
+msgid "Back (Alt+Left)"
+msgstr "Atrás (Alt+Izquierda)"
+
+#: help_window.py:253
+msgid "Forward (Alt+Right)"
+msgstr "Adelante (Alt+Derecha)"
+
+#: help_window.py:263
+msgid "Search the manual: Enter for the next place, Shift+Enter for the one before"
+msgstr "Buscar en el manual: Intro para el siguiente lugar, Mayús+Intro para el anterior"
+
+#: help_window.py:265
+msgid "Search the manual"
+msgstr "Buscar en el manual"
+
+#: help_window.py:274
+msgid "Smaller text (Ctrl+minus)"
+msgstr "Texto más pequeño (Ctrl+menos)"
+
+#: help_window.py:277
+msgid "Larger text (Ctrl+plus)"
+msgstr "Texto más grande (Ctrl+más)"
+
+#: help_window.py:291
+msgid "Places found"
+msgstr "Lugares encontrados"
+
+#: help_window.py:308
+msgid "Previous chapter"
+msgstr "Capítulo anterior"
+
+#: help_window.py:309
+msgid "Next chapter"
+msgstr "Capítulo siguiente"
+
+#: help_window.py:581
+msgid "Not found"
+msgstr "No encontrado"
+
+#: help_window.py:158
+msgid "Shortcut:"
+msgstr "Atajo:"
+
+#: help_window.py:164
+msgid "Tip:"
+msgstr "Consejo:"
+
+#: help_window.py:639
+msgid "{n} of {total}"
+msgstr "{n} de {total}"
+
+#: help_window.py:580
+msgid "{n} found"
+msgstr "{n} encontrados"
+
+#: manual.py:567
+msgid "Every command in the menus, with its shortcut and what it does. Most are on the ribbon too."
+msgstr "Todos los comandos de los menús, con su atajo y lo que hacen. La mayoría están también en la cinta."
+
+#: manual.py:573
+msgid "Command"
+msgstr "Comando"
+
+#: manual.py:573
+msgid "Shortcut"
+msgstr "Atajo"
+
+#: manual.py:574
+msgid "What it does"
+msgstr "Qué hace"

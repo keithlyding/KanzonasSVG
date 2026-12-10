@@ -18,6 +18,7 @@ from PySide6.QtWidgets import QAbstractSpinBox, QApplication, QCheckBox, QComboB
 from kanzonassvg import APP_NAME, __version__, engine, export, i18n, image, tracing
 from kanzonassvg.colors_panel import ColorsPanel
 from kanzonassvg.i18n import tr
+from kanzonassvg.manual import HELP_HTML
 
 # (label, engine mode)
 MODES = [
@@ -36,7 +37,7 @@ AUTOTRACE_MODES = {engine.AUTOTRACE, engine.CENTERLINE}
 DARK_MODES = {engine.BRIGHTNESS, engine.CENTERLINE}
 
 def help_html():
-    """The help in the language in use."""
+    """The user manual in the language in use."""
     if i18n.language() == "es":
         from kanzonassvg.help_es import HELP_HTML_ES
         return HELP_HTML_ES
@@ -46,323 +47,6 @@ def help_html():
 def picture_filter():
     """The file dialog's types (in the user's language)."""
     return tr("Pictures") + " (*.png *.jpg *.jpeg *.bmp *.gif *.webp *.tif *.tiff *.ico);;" + tr("All files") + " (*)"
-
-HELP_HTML = """
-<h2>KanzonasSVG</h2>
-<p>KanzonasSVG turns a picture (a logo, a drawing, a scan) into an SVG file: shapes
-instead of pixels, sharp at any size. Edit the SVG afterwards in Inkscape, Illustrator
-or another vector editor.</p>
-<p>This help is in chapters: click one in the list to go to it. Type in the box at the top
-(Ctrl+F) to search: every match is marked, the chapters that have them show how many, and
-Enter (or F3) goes to the next one, Shift+Enter to the one before. The help can stay open
-while you work.</p>
-<p>The commands are on the <b>ribbon</b> at the top of the window, in three tabs: <b>Home</b>
-(opening, saving, Undo, Auto settings and the tools), <b>Picture</b> (the tools, the color
-edits, the crop and the eraser) and <b>View</b> (zoom, what's shown, help). The same commands
-are in the menus, by the same names (the ribbon's are sometimes shorter), with their shortcuts.
-Hover over a button to see what it does. Double-click a tab, or use <i>View &gt; Collapse the
-ribbon</i> (Ctrl+F1), to show only the tabs' names; click a tab to open it again.</p>
-<h3>Making an SVG</h3>
-<ol>
-<li><b>Open a picture</b>: <i>File &gt; Open picture...</i> (Ctrl+O), drag a file into the
-window, or copy a picture and use <i>File &gt; Paste picture</i> (Ctrl+V).
-<i>File &gt; Open recent</i> lists the last 10 pictures opened (<i>Clear the list</i> empties
-it).</li>
-<li><b>Check the settings</b> on the right. When you open a picture, KanzonasSVG picks the
-settings that suit it (see <b>Auto settings</b> below) and traces it. Change any setting and
-the SVG on the right side of the window updates (unless <i>Trace &gt; Update automatically</i>
-is off: then press <i>Trace &gt; Update now</i>, F5).</li>
-<li><b>Save</b>: <i>File &gt; Save as SVG...</i> (Ctrl+Shift+S), <i>File &gt; Save as PDF...</i>,
-<i>File &gt; Save as EPS...</i> or <i>File &gt; Save as DXF...</i> (on the ribbon, <b>Save as</b> and
-its arrow; see <b>Saving</b> below), or <i>File &gt; Copy SVG</i> (Ctrl+Shift+C) to paste it
-straight into Inkscape or another program.</li>
-</ol>
-<h3>The tools</h3>
-<p>What a click or a drag on the picture does depends on the tool that's on: one of three, on
-the ribbon (<b>Tools</b>, on the Home and Picture tabs) and in the Trace menu. The bar above
-the picture and the SVG says what the tool that's on does, and has its controls. Esc goes back
-to Select colors.</p>
-<ul>
-<li><i>Trace &gt; Select colors</i> (on at first): a click on the picture or the SVG selects the
-color traced there, Ctrl+click selects more, and a drag moves the picture. The selected colors
-are marked on the SVG (everything else faded) and the bar has <b>Change color</b>,
-<b>Merge</b> and <b>Leave out</b> for them (see <b>Editing colors</b>). With the mouse over the
-picture, the status bar says which color a click there selects. Right-click for the color
-commands.</li>
-<li><i>Trace &gt; Crop picture</i> (Ctrl+R): drag across the part of the picture to trace (see
-<b>Cropping</b>). <b>Cancel</b> on the bar, or Esc, stops it.</li>
-<li><i>Trace &gt; Erase on the picture</i> (Ctrl+E): drag on the picture to wipe out what
-shouldn't be traced; a circle shows the eraser and its size (see <b>Erasing parts of the
-picture</b>). The bar has a <b>Size</b> slider, <b>Restore the picture</b> and <b>Done</b>.</li>
-</ul>
-<h3>Auto settings</h3>
-<p>The <b>Auto settings</b> button (or <i>Trace &gt; Auto settings</i>, Ctrl+Shift+A) picks the
-settings that suit the picture in the mode shown: it never changes the <b>Mode</b> you picked.
-In <b>Black and white</b> and <b>Autotrace: centerline</b> it sets the <b>Threshold</b> high
-enough to keep thin lines whole (their soft edges are lighter than their middle), but under the
-darkest gray area of the picture, so shaded areas stay out; on light lines on a dark background
-it turns <b>Invert</b> on. In the other modes it picks how many colors, grays or steps.
-<i>Auto settings for new pictures</i> (below) picks the mode too: how many colors it needs (the fewest after which more colors no
-longer make it visibly closer: a logo or a flat illustration gets exactly its colors, up to 64,
-a photo or painting a number up to 16 that keeps the file reasonable), <b>Smooth</b> when it has JPEG blotches or scan noise,
-<b>Background: Remove</b> when its background is transparent (so the SVG's is too), and
-<b>Black and white</b> with its <b>Threshold</b> for a scan of dark lines on a light page.
-For <b>line art</b> (a plan, a drawing or a screenshot of one: thin lines on a plain
-background) it keeps the lines' own colors, leaves <b>Smooth</b> off (it would wipe thin lines
-out) and sets <b>Enlarge first</b> to 4 times, so lines a pixel or two wide trace as solid
-shapes. It also puts the curve settings (<b>Speckles</b>, <b>Smooth corners</b>,
-<b>Optimize</b>, <b>Tolerance</b>) back to the values that suit the picture: Auto sets every
-setting but <b>Snap shapes</b>, which stays as you set it. The status bar says what it picked. Change anything after: Auto doesn't change it
-back.</p>
-<p><i>Trace &gt; Auto settings for new pictures</i> (on at first) does this for every picture you
-open or paste, and picks the mode as well; turn it off to keep your own settings for each new
-picture.</p>
-<h3>Modes</h3>
-<ul>
-<li><b>Colors</b>: the picture in a few flat colors, one layer per color. Best for logos.
-<b>Colors</b> sets how many (count the background too: a red logo on white is 2).</li>
-<li><b>Grays</b>: the same in shades of gray.</li>
-<li><b>Brightness steps</b>: layers of gray by brightness, from dark to light.</li>
-<li><b>Black and white</b>: one black shape for everything darker than <b>Threshold</b> (for a
-drawing with gray areas, <b>Auto settings</b> puts it just under the gray).</li>
-<li><b>Edges</b>: the outlines of shapes, found by edge detection.</li>
-<li><b>Autotrace: colors</b>: colors traced with Autotrace instead of Potrace: fewer,
-looser curves.</li>
-<li><b>Autotrace: centerline</b>: single lines along the middle of strokes (handwriting, line
-art) instead of outlines: what CAD and cutting programs want from a drawing (<i>Save as
-DXF</i> gives open polylines). Only what's darker than <b>Threshold</b> (lighter, with
-<b>Invert</b>) becomes lines, so a drawing's gray areas are left out; the lines keep their
-color. A line thinner than a pixel can be as light as a gray area: then no threshold keeps one
-and leaves out the other.</li>
-</ul>
-<p>The two Autotrace modes trace pictures up to 65,535 pixels wide and high (the Potrace modes
-have no such limit), and <b>Enlarge first</b> never goes past that.</p>
-<h3>Settings</h3>
-<p>Beside each number is its range (as <i>0–1</i>), smallest to largest; its tooltip says it
-too.</p>
-<ul>
-<li><b>Smooth</b>: evens out noise, JPEG blotches and texture before the colors are picked,
-while keeping edges sharp.</li>
-<li><b>Stack</b>: each color layer also covers the area of the layers above it, so no gaps
-show between colors. Off: the layers are tiled side by side.</li>
-<li><b>Background</b>: <i>Keep</i> traces the background like any color. <i>Remove</i> leaves
-out the picture's background (its transparent part when its edge has one, otherwise the color
-that most of its edge has, light or dark) around the
-picture: the SVG is see-through there, and that color inside shapes (the white inside a
-logo's letters) stays. <i>Remove, also inside</i> leaves that color out everywhere, so gaps
-inside shapes are see-through too. (Brightness steps: the bottom layer is left out. Autotrace
-always leaves out white, or with Remove, the background color, everywhere.)</li>
-<li><b>Invert</b>: traces the light parts instead of the dark ones.</li>
-<li><b>Speckles</b>: drops spots of up to this many pixels.</li>
-<li><b>Smooth corners</b>: 0 keeps every corner sharp; higher rounds them off.</li>
-<li><b>Optimize</b>: joins curve segments (smaller files); <b>Tolerance</b> is how far that may
-move the curve.</li>
-<li><b>Snap shapes</b> (off at first): edges that are all but straight become straight lines,
-lines within 1.5 degrees of level or upright become exactly level or upright, and round shapes
-within half a pixel of a circle or an ellipse (with level axes) become perfect ones. For
-cutting machines, lasers, CAD and clean logos: fewer nodes, square corners stay square. It can
-move an edge by up to half a pixel, and evens out art that was a little uneven on purpose, so
-it's yours to turn on (Auto leaves it as it is). Not in the Autotrace modes.</li>
-<li><b>Error threshold</b> and <b>Filter passes</b> (Autotrace): how closely curves follow
-the outline, and how much outlines are smoothed first.</li>
-<li><b>Keep line widths</b> (centerline): gives each line its width in the picture (the
-SVG's stroke width, with round ends; the PDF and EPS too). Off: lines one pixel wide.</li>
-<li><b>Enlarge first</b>: traces the picture at 2 or 4 times its size, for smoother curves on
-small pictures. <i>Auto</i> does 2 times for pictures under 1000 pixels. The SVG keeps the
-picture's size either way. A picture is never enlarged past 40 megapixels (a big picture gains
-nothing from it); the status bar says how much it was.</li>
-</ul>
-<p>The settings are kept for next time. <i>Trace &gt; Reset settings</i> (or the
-<b>Reset settings</b> button) puts them all back to how they started.</p>
-<p>A big picture (over 3 megapixels) first shows a quick preview, traced from a smaller copy,
-while the whole picture is traced; the status bar says so, and <i>Save</i> and <i>Copy SVG</i>
-wait for the whole picture's SVG.</p>
-<h3>Editing colors</h3>
-<p>In <b>Colors</b>, <b>Grays</b> and <b>Autotrace: colors</b>, the <b>Colors</b> box shows the
-colors the SVG is traced with, one swatch each. Click a swatch to select its color, and
-Ctrl+click more to select them too (Ctrl+click a selected one to unselect it). Clicking the
-picture or the SVG does the same with the color traced there (with the <b>Select colors</b>
-tool on): the status bar says which color a click selects before you click. The selected
-colors are marked on the SVG: everything else is faded until you select none
-(<i>Colors &gt; Select no color</i>, or Esc). Then use the buttons in the Colors box, on the bar
-above the picture, on the ribbon's Picture tab, in the Colors menu, or right-click a swatch,
-the picture or the SVG:</p>
-<ul>
-<li><b>Change color...</b> (<i>Colors &gt; Change color...</i>) traces them as another color you
-pick: the shapes stay, only their color changes.</li>
-<li><b>Merge</b> (<i>Colors &gt; Merge colors...</i>) traces two or more selected colors as one
-color, in one layer: pick which of them from the list it opens (biggest first), or
-<b>Another color...</b>. For a picture with too many shades of the same color, merge the
-shades you don't need apart. Merged colors show as one swatch.</li>
-<li><b>Leave out</b> (<i>Colors &gt; Leave out</i>, Delete) leaves them out: the SVG is
-see-through there (a crossed-out swatch; select it and use <b>Put back</b> to trace it again,
-in its own color; <i>Edit &gt; Undo</i> brings back a color it had before).</li>
-<li><b>Reset colors</b> (<i>Colors &gt; Reset colors</i>) undoes the edits of the selected
-colors, or of all when none is selected.</li>
-</ul>
-<p>The <b>background</b> (the color around the picture, or its transparent part: what
-<b>Background: Remove</b> leaves out) has a swatch of its own, with a dashed frame, even when
-the same color is also inside the picture (the white inside a letter): editing one leaves the
-other as it is. Clicking the background selects its swatch, clicking that color inside the
-picture the other. (The command line's <code>--recolor</code> and <code>--leave-out</code> change
-a color everywhere, the background too.)</p>
-<p>The picture itself never changes, and the edits are for the picture shown: a new picture
-starts without them, and <i>Reset settings</i> clears them. They still apply when the colors
-are picked again (another number of colors, Smooth, a crop, Auto settings): each edit goes to
-the color nearest the one it was made on (within 24 levels). An edit no color matches any more
-is kept, and the box says so; it applies again if that color comes back. The status bar says
-how many colors are edited. On the command line: <code>--list-colors</code>,
-<code>--recolor FROM=TO</code> and <code>--leave-out COLOR</code>.</p>
-<h3>Undo</h3>
-<p><i>Edit &gt; Undo</i> (Ctrl+Z) goes back to the SVG before, as it was traced: its settings,
-color edits and crop. <i>Edit &gt; Redo</i> (Ctrl+Y, or Ctrl+Shift+Z) goes forward again. Every
-SVG traced for the picture shown can be gone back to; a change made after an Undo drops what
-Redo would have brought back, and a new picture starts afresh.</p>
-<h3>Cropping</h3>
-<p>To trace only part of a picture (the drawing in a screenshot, without the program's
-toolbars around it; one logo of several), use <i>Trace &gt; Crop picture</i> (Ctrl+R, or
-<b>Crop</b> on the ribbon) and drag across that part on the left side. Only it is shown and traced, and the SVG is its size;
-with <i>Auto settings for new pictures</i> on, Auto picks the settings for the part (a
-screenshot's toolbars can make a drawing look like something else to it). Crop again to
-crop further; Esc or <b>Cancel</b> on the bar stops cropping before you drag. <i>Trace &gt; Remove crop</i>
-(Ctrl+Shift+R) brings the whole picture back. The command line's <code>--crop X,Y,W,H</code>
-does the same.</p>
-<h3>Saving</h3>
-<p>Pick the kind of file with its command: <i>File &gt; Save as SVG...</i> (Ctrl+Shift+S),
-<i>File &gt; Save as PDF...</i>, <i>File &gt; Save as EPS...</i> or <i>File &gt; Save as DXF...</i>
-(on the ribbon, <b>Save as</b> saves the kind its face shows, and its arrow lists all four:
-the face then shows the one used last). Each asks where, with the name's extension filled in.
-<i>File &gt; Save...</i> (Ctrl+S) asks the first time (as the kind saved last), then saves to
-the same file again.</p>
-<ul>
-<li><b>SVG</b>: for vector editors (Inkscape, Illustrator, Affinity), cutting machines (Cricut
-Design Space, Silhouette Studio) and web pages.</li>
-<li><b>PDF</b> and <b>EPS</b>: one page the size of the picture, in its colors, for printers,
-sign makers, Illustrator and programs that don't read SVG.</li>
-<li><b>DXF</b>: for CAD, laser, CNC and vinyl cutting programs (LightBurn, AutoCAD, LibreCAD,
-Fusion): each shape's outlines as lines (curves become short straight pieces, within 0.025 mm
-of them), one layer for each color. A DXF can't hold fill colors, only outlines, and doesn't
-say its unit: it's in millimeters, or in inches when <b>Saved width</b> is in inches, so set
-that unit when a program asks.</li>
-</ul>
-<p>Each color is a group of its own, named by its color (an Inkscape layer; in a DXF, a
-layer such as COLOR_B2002D): programs that show groups list the colors instead of hundreds of
-loose shapes. (In the Autotrace modes a color can come back above another, and gets a
-second group, so the shapes stay in their order.)</p>
-<p><b>Saved width</b> (under <b>Size</b>) sets how big the file is: <i>Picture's pixels</i>
-keeps the picture's own size, 96 pixels to the inch (as browsers, Inkscape and Illustrator
-count them), or give a width in <i>Inches</i> or <i>Millimeters</i> and the height follows.
-The line under it shows the size the files get. It changes only what's saved (and copied),
-not the trace, and is kept for next time.</p>
-<h3>Erasing parts of the picture</h3>
-<p>To leave something out of the trace (a watermark, a smudge, text next to a logo, a stray
-mark), use <i>Trace &gt; Erase on the picture</i> (Ctrl+E) and drag across it on the left
-side (or use <b>Erase</b> on the ribbon). A circle under the mouse shows the eraser, as big as
-what it wipes out. What you drag over becomes see-through, as a transparent picture's
-background is, and the SVG updates when you let go. (With <b>Background: Remove</b> it's left
-out; with <b>Keep</b>, a see-through part is traced as white.) The <b>Size</b> slider on the bar
-above the picture, <i>Trace &gt; Smaller eraser</i> ([) and <i>Trace &gt; Bigger eraser</i> (])
-change its size; the middle mouse button still moves the picture. <b>Done</b> on the bar,
-Ctrl+E again or Esc stops erasing. <i>Edit &gt; Undo</i> takes strokes back one by one,
-and <i>Trace &gt; Restore the picture</i> (Ctrl+Shift+E) brings back everything erased. The
-picture file itself never changes; a new picture starts with nothing erased. Erasing works
-with a crop too (it's kept when you crop or remove the crop).</p>
-<h3>Many pictures at once</h3>
-<p><i>File &gt; Convert many pictures...</i> (Ctrl+Shift+O) traces and saves a list of pictures
-in one go. It also opens when you pick several pictures in <i>Open picture</i>, or drag several
-pictures (or a folder) into the window. Add pictures with <b>Add pictures...</b>, <b>Add a
-folder...</b> (the pictures in it, not SVGs) or by dragging them into the list, then choose:</p>
-<ul>
-<li><b>Settings</b>: <i>Auto settings for each picture</i> (each gets the settings that suit it,
-as when you open it, with <b>Snap shapes</b> as you set it), or <i>The settings shown now</i>, the same for all (not the color edits,
-which are for the picture shown, nor its crop).</li>
-<li><b>Save as</b>: SVG, PDF, EPS or DXF, at the <b>Saved width</b> set under Size (every picture
-that wide, or each at its own size in pixels).</li>
-<li><b>Save to</b>: next to each picture, with its name, or in one folder. Files already there
-are skipped unless <b>Replace files that are already there</b> is on.</li>
-</ul>
-<p><b>Convert</b> starts; the list says what happened to each picture (saved, with its shapes
-and nodes; skipped; or why it failed, and the next one is done anyway). <b>Stop</b> stops at once
-(the picture being traced isn't saved, and the rest aren't done). <b>Open the folder</b> shows the files. The window
-stays usable while it works. The command line does the same for scripts.</p>
-<h3>Looking at it</h3>
-<p>Above the SVG: its size, as Save writes an SVG, how many shapes it has, and how many
-<b>nodes</b> (the points its outlines go through; a cutting machine turns at each, and fewer
-cut cleaner: raise <b>Tolerance</b>, <b>Smooth corners</b> or <b>Speckles</b>, or use fewer
-colors, for fewer). The status bar says the same.</p>
-<p>The left side shows the picture; <i>View &gt; Show colors to trace</i> (Ctrl+T) shows it
-with its colors reduced, as it will be traced. <i>View &gt; Show outlines</i> (Ctrl+L) shows
-the SVG as its outlines, thin dark lines, with its nodes as small blue squares (when zoomed
-to 150% or more, or when there are no more than 3,000 of them): to see where a cutting
-machine will go, and what Snap shapes, Tolerance and Speckles change. Both sides zoom and move
-together: the mouse wheel moves the picture up and down (Shift+wheel: sideways), Ctrl+wheel
-zooms, and a drag moves it. <i>View &gt; Zoom to fit</i> (Ctrl+0), <i>View &gt; Actual size</i>
-(Ctrl+1), <i>View &gt; Zoom in</i> (Ctrl++), <i>View &gt; Zoom out</i> (Ctrl+-).</p>
-<p>The wheel scrolls the settings panel even over a number or a list in it: those change with
-the wheel only once you've clicked into them.</p>
-<h3>Keyboard shortcuts</h3>
-<table cellpadding="2">
-<tr><td>Ctrl+O</td><td>Open picture</td></tr>
-<tr><td>Ctrl+Shift+O</td><td>Convert many pictures</td></tr>
-<tr><td>Ctrl+V</td><td>Paste picture</td></tr>
-<tr><td>Ctrl+S</td><td>Save</td></tr>
-<tr><td>Ctrl+Shift+S</td><td>Save as SVG</td></tr>
-<tr><td>Ctrl+Shift+C</td><td>Copy SVG</td></tr>
-<tr><td>F5</td><td>Update now (<i>Trace</i> menu: trace again)</td></tr>
-<tr><td>Ctrl+Shift+A</td><td>Auto settings</td></tr>
-<tr><td>Ctrl+Z / Ctrl+Y</td><td>Undo / Redo</td></tr>
-<tr><td>Ctrl+click</td><td>Select more colors (a swatch, the picture or the SVG)</td></tr>
-<tr><td>Delete</td><td>Leave out (the selected colors)</td></tr>
-<tr><td>Esc</td><td>Back to Select colors; then select no color</td></tr>
-<tr><td>Ctrl+R / Ctrl+Shift+R</td><td>Crop picture / Remove crop</td></tr>
-<tr><td>Ctrl+T</td><td>Show colors to trace</td></tr>
-<tr><td>Ctrl+L</td><td>Show outlines</td></tr>
-<tr><td>Ctrl+E / Ctrl+Shift+E</td><td>Erase on the picture / Restore the picture</td></tr>
-<tr><td>[ / ]</td><td>Smaller eraser / Bigger eraser</td></tr>
-<tr><td>Ctrl+0 / Ctrl+1</td><td>Zoom to fit / Actual size</td></tr>
-<tr><td>Ctrl++ / Ctrl+-</td><td>Zoom in / Zoom out</td></tr>
-<tr><td>Ctrl+wheel / wheel</td><td>Zoom / move the picture (Shift+wheel: sideways)</td></tr>
-<tr><td>Ctrl+F1</td><td>Collapse the ribbon</td></tr>
-<tr><td>F1</td><td>How to use KanzonasSVG</td></tr>
-<tr><td>Ctrl+Q</td><td>Quit</td></tr>
-</table>
-<h3>Command line</h3>
-<p>The same tracing works from a command prompt, for many files at once (on Windows,
-<code>kanzonassvg-cli.exe</code> in the program's folder). Run it with <code>--help</code> to
-see every option, for example:<br>
-<code>kanzonassvg-cli --colors 4 *.png -o svgs</code><br>
-<code>kanzonassvg-cli logo.png -o logo.dxf --width 100mm</code> (the extension picks the type;
-<code>--format pdf</code> for many files; <code>--width</code> in <code>in</code> or <code>mm</code>)</p>
-<h3>Language</h3>
-<p><i>View &gt; Language</i>: <i>Automatic (the system's)</i>, <i>English</i> or
-<i>Español</i>. KanzonasSVG switches the next time it starts (its menus, settings, messages, this
-help, and Qt's own buttons and dialogs). The command line is always in English.</p>
-<h3>Updates</h3>
-<p>Once a day, a few seconds after it starts, KanzonasSVG asks GitHub whether a newer version is
-out (<i>Help &gt; Check for updates automatically</i>, on at first; it sends nothing about you
-or your pictures, and when you're offline it just tries again the next day). When there is one,
-no window pops up: a notice in the status bar at the bottom says so, with buttons:
-<b>What's new</b> shows what changed since your version, <b>Update now</b> updates it,
-<b>Download</b> opens the release page, <b>Skip this version</b> stops telling you about that
-version, and <b>Later</b> hides the notice. When there's nothing newer, the status bar says so for
-a few seconds. <i>Help &gt; Check for updates...</i> asks at once and answers in a box: what's new
-since your version (the notes of each newer version), with <b>Update now</b>, <b>Download</b> and
-<b>Later</b>, or that you have the latest version.</p>
-<p><b>Update now</b> (this one, not <i>Trace &gt; Update now</i>, F5, which traces the picture
-again) downloads the new version, checks it against the checksum GitHub publishes with the
-release (nothing is installed if they differ), closes KanzonasSVG, puts the new version in place
-and starts it again. KanzonasSVG doesn't ask to save when it closes, so save your SVG first.
-Installed with the setup, it runs the new setup over this one (installed for all users, Windows
-asks for administrator rights first); unzipped from KanzonasSVG-windows.zip, it replaces the
-program files in that folder; the Linux AppImage replaces its file. Your settings are kept. (Run
-from its source code, KanzonasSVG has no <b>Update now</b>: <b>Download</b> opens the release
-page.) Nothing is ever downloaded or installed until you click <b>Update now</b>. If the new
-setup couldn't finish (Windows kept one of its files in use), KanzonasSVG says so the next time
-it starts and offers to run the setup again, with its windows, which show what's in the way.</p>
-<h3>About</h3>
-<p><i>Help &gt; About KanzonasSVG</i> shows the version, where the tracing comes from, and the
-license.</p>
-"""
 
 
 class View(QObject):
@@ -1603,7 +1287,7 @@ class MainWindow(QMainWindow):
         self.save_actions = [self.a_save_svg, self.a_save_pdf, self.a_save_eps, self.a_save_dxf]
         self.a_copy = self._action(m, tr("Copy SVG"), self.copy_svg, "Ctrl+Shift+C")
         m.addSeparator()
-        self._action(m, tr("Quit"), self.close, QKeySequence.StandardKey.Quit)
+        self.a_quit = self._action(m, tr("Quit"), self.close, QKeySequence.StandardKey.Quit)
 
         m = mb.addMenu(tr("&Edit"))
         self.a_undo = self._action(m, tr("Undo"), self.undo, QKeySequence.StandardKey.Undo)
@@ -1678,15 +1362,64 @@ class MainWindow(QMainWindow):
         self.color_actions = [self.a_change, self.a_merge, self.a_leave_out, self.a_reset_colors]
 
         m = mb.addMenu(tr("&Help"))
-        self.a_help = self._action(m, tr("How to use KanzonasSVG"), self.show_help, QKeySequence.StandardKey.HelpContents)
+        self.a_help = self._action(m, tr("User manual"), self.show_help, QKeySequence.StandardKey.HelpContents)
         m.addSeparator()
         self.a_check = self._action(m, tr("Check for updates..."), self.check_updates)
         self.a_auto_updates = self._action(m, tr("Check for updates automatically"), self.auto_updates_changed, None, True)
         self.a_auto_updates.setChecked(self.updater().enabled())
         m.addSeparator()
         self.a_about = self._action(m, tr("About KanzonasSVG"), self.about)
+        self._describe_commands()
         self._make_ribbon()
         self.set_tool("select")
+
+    def _describe_commands(self):
+        """What each menu command does, in its tooltip (on the ribbon too) and in the manual's
+        All commands; the commands with a tooltip of their own keep it."""
+        from kanzonassvg.manual import described
+        what = {
+            "a_open": tr("Open a picture to trace"),
+            "a_many": tr("Trace and save a list of pictures in one go"),
+            "a_paste": tr("Trace a picture copied in another program"),
+            "a_save": tr("Save to the file saved last (asks where the first time)"),
+            "a_save_svg": tr("Save the SVG, for vector editors, cutting machines and web pages"),
+            "a_save_pdf": tr("Save it as a PDF: one page the size of the picture"),
+            "a_save_eps": tr("Save it as an EPS, for printers, sign makers and programs that don't read SVG"),
+            "a_copy": tr("Copy the SVG, to paste it into Inkscape, Illustrator or another program"),
+            "a_quit": tr("Close KanzonasSVG"),
+            "a_undo": tr("Go back to the SVG before: its settings, color edits, crop and erasing"),
+            "a_redo": tr("Go forward again after Undo"),
+            "a_colors": tr("Show the picture with its colors reduced, as it will be traced"),
+            "a_outlines": tr("Show the SVG as its outlines, with its nodes"),
+            "a_zoom_in": tr("Zoom in on both sides"),
+            "a_zoom_out": tr("Zoom out on both sides"),
+            "a_fit": tr("Show the whole picture"),
+            "a_actual": tr("One pixel of the picture on one pixel of the screen"),
+            "a_collapse": tr("Show only the ribbon's tab names (double-clicking a tab does the same)"),
+            "a_auto": tr("Trace again whenever a setting changes"),
+            "a_update": tr("Trace the picture again now"),
+            "a_auto_settings": tr("Pick the settings that suit this picture in the mode shown"),
+            "a_auto_new": tr("Pick the mode and the settings for every picture opened or pasted"),
+            "a_reset": tr("Put every setting back to how it started, and clear the color edits"),
+            "a_uncrop": tr("Bring the whole picture back"),
+            "a_smaller": tr("Make the eraser smaller"),
+            "a_bigger": tr("Make the eraser bigger"),
+            "a_unerase": tr("Bring back everything erased"),
+            "a_select_none": tr("Unselect every color (Esc)"),
+            "a_help": tr("How to use KanzonasSVG: every tool, setting and command"),
+            "a_check": tr("Ask GitHub now whether a newer version is out"),
+            "a_auto_updates": tr("Once a day, ask GitHub whether a newer version is out"),
+            "a_about": tr("The version, where the tracing comes from, and the license"),
+        }
+        for attr, text in what.items():
+            a = getattr(self, attr)
+            if not described(a):
+                a.setToolTip(text)
+        self.m_recent.menuAction().setToolTip(tr("The last 10 pictures opened (Clear the list empties it)"))
+        for code, text in (("auto", tr("Use the system's language, from the next start")),
+                           ("en", tr("Use English, from the next start")),
+                           ("es", tr("Use Spanish, from the next start"))):
+            self.language_actions[code].setToolTip(text)
 
     def _menu_at(self):
         """Where a menu opened by a command goes: under the mouse."""
@@ -2611,10 +2344,19 @@ class MainWindow(QMainWindow):
     # help
 
     def show_help(self):
-        """Help > How to use KanzonasSVG: in chapters, with a search; open beside the window."""
-        from kanzonassvg.help_window import HelpWindow
+        """Help > User manual (F1): the Kanzonas help window (help_window.py, from Kanzonas-Site),
+        with this program's manual and its All commands made from the menus. One window: asked
+        for again, it comes to the front."""
+        from kanzonassvg import help_window
+        from kanzonassvg.manual import commands_html
         if self.help is None:
-            self.help = HelpWindow(self, help_html(), tr("How to use KanzonasSVG"))
+            help_window.set_translator(tr)
+            self.help = help_window.ManualDialog(
+                help_html(), self, title=tr("KanzonasSVG user manual"),
+                extra=[("commands", tr("All commands"), commands_html(self))],
+                dark=lambda: self.palette().color(QPalette.ColorRole.Window).lightness() < 128,
+                settings=self.qs, settings_key="help/text_size")
+            self.help.setModal(False)
         self.help.show()
         self.help.raise_()
         self.help.activateWindow()

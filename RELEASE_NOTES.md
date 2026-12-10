@@ -2,6 +2,19 @@
 
 Short, plain-language notes for each version; the release text on GitHub is made from them.
 
+## 1.5.10
+
+New:
+- **A new user manual** (Help > User manual, F1), in the Kanzonas help window shared by the
+  Kanzonas apps: one chapter at a time with the contents on the left, Back and Forward, a search that
+  lists every place found, and larger or smaller text. Its last chapter, All commands, lists
+  every menu command with its shortcut and what it does.
+- Hovering over a command on the ribbon now says what it does.
+
+Fixed:
+- The help said Ctrl+Q quits and Ctrl+Y redoes everywhere: Ctrl+Q works on Linux (on Windows,
+  Alt+F4 closes the window), and Redo is Ctrl+Shift+Z (Ctrl+Y on Windows too).
+
 ## 1.5.9
 
 Fixed:
