@@ -598,7 +598,7 @@ class Loader(QThread):
 
 
 class Saver(QThread):
-    """Writes a PDF, EPS or DXF in the background."""
+    """Writes a PDF, EPS, DXF, PNG or JPG in the background."""
 
     done = Signal(object, str)  # the Saver, the error ("" if saved)
 
@@ -815,7 +815,7 @@ class Settings(QScrollArea):
         self.enlarge.addItem(tr("4 times"), 4)
         self.enlarge.setToolTip(tr("Trace small pictures bigger, for smoother curves (the SVG keeps the picture's size)"))
         f.addRow(tr("Enlarge first"), self.enlarge)
-        # the size it's saved at (SVG, PDF, EPS, DXF): changes only the file, not the trace
+        # the size it's saved at (SVG, PDF, EPS, DXF, PNG, JPG): changes only the file, not the trace
         self.size_unit = QComboBox()
         self.size_unit.addItem(tr("Picture's pixels"), export.PX)
         self.size_unit.addItem(tr("Inches"), export.IN)
@@ -1284,7 +1284,10 @@ class MainWindow(QMainWindow):
         self.a_save_eps = self._action(m, tr("Save as EPS..."), lambda: self.save_as("eps"))
         self.a_save_dxf = self._action(m, tr("Save as DXF..."), lambda: self.save_as("dxf"))
         self.a_save_dxf.setToolTip(tr("For CAD, laser and cutting programs: a layer for each color"))
-        self.save_actions = [self.a_save_svg, self.a_save_pdf, self.a_save_eps, self.a_save_dxf]
+        self.a_save_png = self._action(m, tr("Save as PNG..."), lambda: self.save_as("png"))
+        self.a_save_jpg = self._action(m, tr("Save as JPG..."), lambda: self.save_as("jpg"))
+        self.save_actions = [self.a_save_svg, self.a_save_pdf, self.a_save_eps, self.a_save_dxf, self.a_save_png,
+                             self.a_save_jpg]
         self.a_copy = self._action(m, tr("Copy SVG"), self.copy_svg, "Ctrl+Shift+C")
         m.addSeparator()
         self.a_quit = self._action(m, tr("Quit"), self.close, QKeySequence.StandardKey.Quit)
@@ -1385,6 +1388,8 @@ class MainWindow(QMainWindow):
             "a_save_svg": tr("Save the SVG, for vector editors, cutting machines and web pages"),
             "a_save_pdf": tr("Save it as a PDF: one page the size of the picture"),
             "a_save_eps": tr("Save it as an EPS, for printers, sign makers and programs that don't read SVG"),
+            "a_save_png": tr("Save the trace as a PNG picture: transparent where the background was removed"),
+            "a_save_jpg": tr("Save the trace as a JPG picture, on white"),
             "a_copy": tr("Copy the SVG, to paste it into Inkscape, Illustrator or another program"),
             "a_quit": tr("Close KanzonasSVG"),
             "a_undo": tr("Go back to the SVG before: its settings, color edits, crop and erasing"),
@@ -1433,6 +1438,7 @@ class MainWindow(QMainWindow):
         "a_open": "folder-open-outline", "a_paste": "content-paste", "a_many": "image-multiple-outline",
         "a_save": "content-save-outline", "a_save_svg": "vector-curve", "a_save_pdf": "file-pdf-box",
         "a_save_eps": "file-export-outline", "a_save_dxf": "vector-polyline", "a_copy": "content-copy",
+        "a_save_png": "file-png-box", "a_save_jpg": "file-jpg-box",
         "a_undo": "undo", "a_redo": "redo", "a_auto_settings": "auto-fix", "a_update": "refresh",
         "a_auto": "sync", "a_auto_new": "image-filter-center-focus", "a_reset": "backup-restore",
         "a_select": "cursor-default-click-outline", "a_crop": "crop", "a_uncrop": "crop-free",
@@ -1449,7 +1455,8 @@ class MainWindow(QMainWindow):
         return {
             "a_open": tr("Open"), "a_paste": tr("Paste"), "a_many": tr("Convert many"), "a_save": tr("Save"),
             "a_save_svg": tr("Save as SVG"), "a_save_pdf": tr("Save as PDF"), "a_save_eps": tr("Save as EPS"),
-            "a_save_dxf": tr("Save as DXF"), "a_copy": tr("Copy SVG"), "a_auto_settings": tr("Auto settings"),
+            "a_save_dxf": tr("Save as DXF"), "a_save_png": tr("Save as PNG"), "a_save_jpg": tr("Save as JPG"),
+            "a_copy": tr("Copy SVG"), "a_auto_settings": tr("Auto settings"),
             "a_update": tr("Update now"), "a_auto": tr("Update automatically"), "a_auto_new": tr("Auto for new pictures"),
             "a_reset": tr("Reset settings"), "a_select": tr("Select colors"), "a_crop": tr("Crop"),
             "a_uncrop": tr("Remove crop"), "a_erase": tr("Erase"), "a_smaller": tr("Smaller"), "a_bigger": tr("Bigger"),
@@ -2247,7 +2254,11 @@ class MainWindow(QMainWindow):
             self.settings.size_info.setText("")
             return
         self.settings.picture_px = export.svg_size(self.result.svg)[0]
-        self.settings.size_info.setText(tr("Saved at %s") % export.size_text(self.result.svg, self.settings.saved_size()))
+        size = self.settings.saved_size()
+        text = tr("Saved at %s") % export.size_text(self.result.svg, size)
+        if size.unit != export.PX:      # (in pixels: the PNG has the picture's pixels, as it says)
+            text += " " + tr("(PNG and JPG: %s)") % export.picture_size_text(self.result.svg, size)
+        self.settings.size_info.setText(text)
 
     def default_name(self):
         fmt = self.qs.value("paths/format", "svg")
@@ -2262,7 +2273,7 @@ class MainWindow(QMainWindow):
         return self.save_as()
 
     def save_as(self, fmt=None):
-        """File > Save as SVG/PDF/EPS/DXF...: the file dialog for that kind of file (fmt; None:
+        """File > Save as SVG/PDF/EPS/DXF/PNG/JPG...: the file dialog for that kind of file (fmt; None:
         the kind saved last)."""
         if self.result is None:
             return False
@@ -2270,10 +2281,12 @@ class MainWindow(QMainWindow):
             last = self.qs.value("paths/format", "svg")
             fmt = last if last in export.FORMATS else "svg"
         start = os.path.splitext(self.save_path or self.default_name())[0] + "." + fmt
+        if self.source_path and export.same_file(start, self.source_path):
+            start = os.path.splitext(start)[0] + "-traced." + fmt     # (not over the picture opened)
         path = self.ask_save_path(start, fmt)
         if not path:
             return False
-        if os.path.splitext(path)[1].lower().lstrip(".") != fmt:
+        if export.format_of(path, None) != fmt:       # (.jpeg is a JPG too)
             path += "." + fmt
         return self.write(path)
 
@@ -2284,9 +2297,9 @@ class MainWindow(QMainWindow):
         return path
 
     def write(self, path):
-        """Save the trace to path, in the format its extension names (SVG, PDF, EPS or DXF) at
-        the saved size. An SVG is written at once; the others in the background (a detailed
-        picture's DXF takes a second): wait_saved() waits for them."""
+        """Save the trace to path, in the format its extension names (SVG, PDF, EPS, DXF, PNG or
+        JPG) at the saved size. An SVG is written at once; the others in the background (a
+        detailed picture's DXF, a big PNG, take a second): wait_saved() waits for them."""
         if self.result is None:
             return False
         fmt = export.format_of(path)

@@ -1,4 +1,4 @@
-"""Saving as SVG, PDF, EPS and DXF at a size (1.3): each file drawn or read back and compared
+"""Saving as SVG, PDF, EPS and DXF at a size (1.3), and PNG and JPG (1.5.12): each file drawn or read back and compared
 with the SVG the engine drew (PDF with PyMuPDF, EPS with Ghostscript, DXF read with ezdxf and
 drawn with Qt); the color groups; Saved width; the node count; the window and the command line."""
 
@@ -124,6 +124,90 @@ class TestSize(unittest.TestCase):
                 export.Size(export.IN, bad)
         with self.assertRaises(ValueError):
             export.Size("ft", 1)
+
+
+class TestPicture(unittest.TestCase):
+    """PNG and JPG: the trace drawn as the window draws it, at its size, transparent or white."""
+
+    def setUp(self):
+        self.svg, self.w, self.h = traced("logo.png")          # 1200 x 500, background kept
+
+    def read(self, data):
+        img = QImage.fromData(data)
+        self.assertFalse(img.isNull())
+        return img
+
+    def test_png_is_the_drawing_at_the_pictures_pixels(self):
+        data = export.render(self.svg, "png")
+        self.assertTrue(data.startswith(b"\x89PNG\r\n\x1a\n"))
+        img = self.read(data)
+        self.assertEqual((img.width(), img.height()), (1200, 500))
+        self.assertEqual(round(img.dotsPerMeterX() * 0.0254), 96)
+        self.assertLess(off(array(img.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)),
+                            drawn(self.svg, 1200, 500)), 0.001)
+        self.assertEqual(export.picture_size_text(self.svg), "1,200 x 500 pixels, 96 to the inch")
+
+    def test_inches_and_millimeters_at_300_to_the_inch(self):
+        for size, want in ((export.Size(export.IN, 2), (600, 250)), (export.Size(export.MM, 254), (3000, 1250))):
+            self.assertEqual(export.picture_pixels(self.svg, size), want + (300.0,))
+            img = self.read(export.render(self.svg, "jpg", size))
+            self.assertEqual((img.width(), img.height()), want)
+            self.assertEqual(round(img.dotsPerMeterX() * 0.0254), 300)
+            self.assertEqual(round(img.dotsPerMeterY() * 0.0254), 300)
+
+    def test_the_limits(self):
+        # 100 in wide: 30,000 x 12,500 at 300 to the inch, 375 megapixels: down to 64
+        w, h, per_in = export.picture_pixels(self.svg, export.Size(export.IN, 100))
+        self.assertLessEqual(w * h, export.MAX_PICTURE_PIXELS)
+        self.assertGreater(w * h, export.MAX_PICTURE_PIXELS * 0.999)
+        self.assertAlmostEqual(w / h, 1200 / 500, places=2)
+        self.assertAlmostEqual(per_in, w / 100, places=0)
+        # a long strip: the side's limit first (30,000 x 1,250 is under 64 megapixels)
+        strip = self.svg.replace('height="500" viewBox="0 0 1200 500"', 'height="50" viewBox="0 0 1200 50"', 1)
+        self.assertNotEqual(strip, self.svg)
+        w, h, per_in = export.picture_pixels(strip, export.Size(export.IN, 100))
+        self.assertEqual((w, h), (16000, 667))
+        self.assertAlmostEqual(per_in, 160.0)
+
+    def test_png_transparent_where_the_background_was_removed_jpg_white(self):
+        from dataclasses import replace
+        img = reference("logo.png")
+        o, info = engine.auto(*image.pixels(img))
+        svg = tracing.trace_image(img, replace(o, remove_background=engine.BG_REMOVE), info.enlarge or 1).svg
+        png = self.read(export.render(svg, "png"))
+        self.assertTrue(png.hasAlphaChannel())
+        self.assertEqual(png.pixelColor(0, 0).alpha(), 0)
+        a = np.frombuffer(png.convertToFormat(QImage.Format.Format_RGBA8888).constBits(), np.uint8)
+        alpha = a.reshape(png.height(), png.width() * 4)[:, 3::4]
+        self.assertGreater((alpha == 255).mean(), 0.05)          # (the logo itself: solid)
+        self.assertGreater((alpha == 0).mean(), 0.3)             # (around it: see-through)
+        jpg = self.read(export.render(svg, "jpg"))
+        self.assertFalse(jpg.hasAlphaChannel())
+        c = jpg.pixelColor(0, 0)
+        self.assertGreater(min(c.red(), c.green(), c.blue()), 250)
+
+    def test_the_same_bytes_each_time(self):
+        for fmt in export.PICTURE_FORMATS:
+            self.assertEqual(export.render(self.svg, fmt), export.render(self.svg, fmt), fmt)
+
+    def test_jpeg_is_a_jpg(self):
+        self.assertEqual(export.format_of("a.JPEG"), "jpg")
+        self.assertEqual(export.format_of("a.Jpg"), "jpg")
+        self.assertEqual(export.format_of("a.png"), "png")
+
+    def test_never_over_the_picture(self):
+        from kanzonassvg import batch
+        with tempfile.TemporaryDirectory() as d:
+            src = os.path.join(d, "logo.png")
+            logo().save(src)
+            self.assertEqual(batch.output_path(src, None, "png"), os.path.join(d, "logo-traced.png"))
+            self.assertEqual(batch.output_path(src, d, "png"), os.path.join(d, "logo-traced.png"))
+            self.assertEqual(batch.output_path(src, None, "jpg"), os.path.join(d, "logo.jpg"))
+            other = os.path.join(d, "out")
+            self.assertEqual(batch.output_path(src, other, "png"), os.path.join(other, "logo.png"))
+            self.assertEqual(cli.output_path(src, None, False, "png"), os.path.join(d, "logo-traced.png"))
+            self.assertTrue(export.same_file(src, os.path.join(d, ".", "logo.png")))
+            self.assertFalse(export.same_file(src, os.path.join(d, "logo.jpg")))
 
 
 class TestPdfEps(unittest.TestCase):
@@ -306,6 +390,20 @@ class TestCli(unittest.TestCase):
             self.assertIn("100 x 66.67 mm", text)
             self.assertIn(" nodes", text)
 
+    def test_png_and_jpg(self):
+        for fmt, magic in (("png", b"\x89PNG"), ("jpg", b"\xff\xd8\xff"), ("jpeg", b"\xff\xd8\xff")):
+            out = os.path.join(self.tmp.name, "out." + fmt)
+            rc, text, err = run_cli(self.png, "-o", out, "--width", "2in")
+            self.assertEqual(rc, 0, err)
+            with open(out, "rb") as f:
+                self.assertTrue(f.read().startswith(magic), fmt)
+        # next to a PNG: not over it
+        before = os.path.getsize(self.png)
+        rc, _text, err = run_cli("--format", "png", "-f", self.png)
+        self.assertEqual(rc, 0, err)
+        self.assertTrue(os.path.isfile(os.path.join(self.tmp.name, "logo-traced.png")))
+        self.assertEqual(os.path.getsize(self.png), before)
+
     def test_format_for_many(self):
         second = os.path.join(self.tmp.name, "two.png")
         logo(120, 80).save(second)
@@ -364,8 +462,8 @@ class TestWindow(unittest.TestCase):
             self.assertFalse(os.path.exists(os.path.join(self.tmp.name, "out.%s.part" % fmt)))
         self.assertIn("Saved", self.w.status.text())
         # Save again: the same file and type
-        self.assertEqual(self.w.save_path, os.path.join(self.tmp.name, "out.dxf"))
-        self.assertTrue(self.w.default_name().endswith(".dxf"))
+        self.assertEqual(self.w.save_path, os.path.join(self.tmp.name, "out." + export.FORMATS[-1]))
+        self.assertTrue(self.w.default_name().endswith("." + export.FORMATS[-1]))
 
     def test_a_failed_save_says_so(self):
         shown = []
@@ -392,7 +490,8 @@ class TestWindow(unittest.TestCase):
         s.size_width.setValue(200)
         s.size_unit.setCurrentIndex(s.size_unit.findData(export.IN))
         self.assertAlmostEqual(s.size_width.value(), 7.87)
-        self.assertEqual(s.size_info.text(), "Saved at 7.87 x 5.25 in")
+        self.assertEqual(s.size_info.text(),
+                         "Saved at 7.87 x 5.25 in (PNG and JPG: 2,361 x 1,574 pixels, 300 to the inch)")
         self.assertTrue(self.traced())
         self.assertEqual(self.w.job_number, number, "the saved width traced again")
         # Copy SVG: at the saved size

@@ -25,7 +25,8 @@ copy a picture and use <b>File &gt; Paste picture</b> (Ctrl+V).</li>
 <li>KanzonasSVG picks the settings that suit the picture (see <a href="#auto-settings">Auto
 settings</a>) and traces it. The picture is on the left, the SVG on the right.</li>
 <li>Change any setting on the right if you want: the SVG updates as you do.</li>
-<li>Save it: <b>File &gt; Save as SVG...</b> (Ctrl+Shift+S), or as a PDF, EPS or DXF file (see
+<li>Save it: <b>File &gt; Save as SVG...</b> (Ctrl+Shift+S), or as a PDF, EPS, DXF, PNG or
+JPG file (see
 <a href="#saving-a-file">Saving a file</a>). Or use <b>File &gt; Copy SVG</b> (Ctrl+Shift+C)
 and paste it straight into Inkscape or another program.</li>
 </ol>
@@ -352,11 +353,12 @@ change.</p>
 <p class="shortcut">Ctrl+Shift+S, Ctrl+S</p>
 <p class="where">Home tab, Save; File menu</p>
 <p>Pick the kind of file with its command: <b>File &gt; Save as SVG...</b> (Ctrl+Shift+S),
-<b>File &gt; Save as PDF...</b>, <b>File &gt; Save as EPS...</b> or
-<b>File &gt; Save as DXF...</b>. Each asks where, with the name's extension filled in. On the
-ribbon, <b>Save as</b>
-saves the kind its face shows, and its arrow lists all four; the face then shows the one used
-last.</p>
+<b>File &gt; Save as PDF...</b>, <b>File &gt; Save as EPS...</b>,
+<b>File &gt; Save as DXF...</b>, <b>File &gt; Save as PNG...</b> or
+<b>File &gt; Save as JPG...</b>. Each asks where, with the name's extension filled in (never
+the picture you opened: a PNG traced from a PNG is offered as its name with -traced). On the
+ribbon, <b>Save as</b> saves the kind its face shows, and its arrow lists all six; the face then
+shows the one used last.</p>
 <p><b>File &gt; Save...</b> (Ctrl+S) asks the first time (as the kind saved last), then saves to
 the same file again.</p>
 
@@ -369,6 +371,11 @@ sign makers, Illustrator and programs that don't read SVG.</li>
 <li><b>DXF</b>: for CAD, laser, CNC and vinyl cutting programs (LightBurn, AutoCAD, LibreCAD,
 Fusion): each shape's outlines as lines (curves become short straight pieces, within 0.025 mm
 of them), one layer for each color.</li>
+<li><b>PNG</b> and <b>JPG</b>: the trace as a picture, drawn as the SVG side shows it, with
+clean edges, for programs and places that take pictures, not SVG (a document, a slide, a web
+upload). A PNG is transparent where the background was left out (<b>Background</b>:
+<b>Remove</b>, see <a href="#the-settings-panel">The settings panel</a>): a quick way to take
+the background off a logo. A JPG can't be transparent, so it's white there.</li>
 </ul>
 <p class="tip">A DXF can't hold fill colors, only outlines, and doesn't say its unit: it's in
 millimeters, or in inches when <b>Saved width</b> is in inches, so pick that unit when a
@@ -385,7 +392,9 @@ so the shapes stay in their order.)</p>
 <p><b>Saved width</b> sets how big the file is: <b>Picture's pixels</b> keeps the picture's
 own size, 96 pixels to the inch (as browsers, Inkscape and Illustrator count them), or give a
 width in <b>Inches</b> or <b>Millimeters</b> and the height follows. The line under it shows the
-size the files get. It changes only what's saved (and copied), not the trace, and is kept for
+size the files get. A PNG or JPG has the picture's pixels, or, at a width in inches or
+millimeters, 300 pixels to the inch (the line says how many pixels that is; at most 16,000
+pixels a side and 64 megapixels, with fewer to the inch for a bigger size). It changes only what's saved (and copied), not the trace, and is kept for
 next time.</p>
 
 <h3 id="copy-svg">Copy SVG</h3>
@@ -410,8 +419,9 @@ that suit it, as when you open it, with <b>Snap shapes</b> as you set it), or
 <b>The settings shown now</b>, the same for all (not the color edits, which are for the picture
 shown, nor its
 crop).</li>
-<li>Choose <b>Save as</b>: SVG, PDF, EPS or DXF, at the <b>Saved width</b> set under Size
-(every picture that wide, or each at its own size in pixels).</li>
+<li>Choose <b>Save as</b>: SVG, PDF, EPS, DXF, PNG or JPG, at the <b>Saved width</b> set
+under Size (every picture that wide, or each at its own size in pixels). A PNG saved next to a
+PNG picture gets its name with -traced, never the picture's own.</li>
 <li>Choose <b>Save to</b>: next to each picture, with its name, or in one folder. Files already
 there are skipped unless <b>Replace files that are already there</b> is on.</li>
 <li>Press <b>Convert</b>.</li>
@@ -426,7 +436,8 @@ window stays usable while it works.</p>
 Windows, <code>kanzonassvg-cli.exe</code> in the program's folder). Run it with
 <code>--help</code> to see every option. For example:</p>
 <p><code>kanzonassvg-cli --colors 4 *.png -o svgs</code><br>
-<code>kanzonassvg-cli logo.png -o logo.dxf --width 100mm</code></p>
+<code>kanzonassvg-cli logo.png -o logo.dxf --width 100mm</code><br>
+<code>kanzonassvg-cli logo.jpg -o logo.png --background remove --width 4in</code></p>
 <p>The extension picks the kind of file; <code>--format pdf</code> picks it for many files;
 <code>--width</code> takes <code>in</code> or <code>mm</code>. <code>--crop X,Y,W,H</code>
 crops; <code>--list-colors</code>, <code>--recolor FROM=TO</code> and <code>--leave-out

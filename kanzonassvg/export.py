@@ -1,4 +1,4 @@
-"""Saving the trace as SVG, PDF, EPS or DXF, at a size of the user's choosing.
+"""Saving the trace as SVG, PDF, EPS, DXF, PNG or JPG, at a size of the user's choosing.
 
 Everything here starts from the SVG the engine wrote (tracing.Result.svg): its <path>s, each
 with one color ("fill:#rrggbb" or "stroke:#rrggbb") and a path of absolute M, L, C and Z, in
@@ -14,6 +14,11 @@ width in inches or millimeters is asked for (Size); the height follows.
   polylines (curves as short straight pieces, within 0.025 mm), one layer for each color, named
   by it (COLOR_FF0000) and drawn in the nearest AutoCAD color. In millimeters, or in inches
   when the size is asked for in inches: R12 can't say which, so a program may ask.
+- PNG and JPG (since 1.5.12): the trace drawn as a picture by the engine's own drawing (as the
+  window shows it), at the picture's pixels, or, when a size is asked for, at 300 pixels to the
+  inch (recorded in the file, so other programs print it at that size); at most 16,000 pixels a
+  side and 64 megapixels (the pixels to the inch go down to fit). A PNG is transparent where
+  nothing was traced (Background: Remove); a JPG can't be, so it is white there.
 """
 
 import math
@@ -30,7 +35,13 @@ MM_PER_IN = 25.4
 PX_PER_IN = 96.0
 PT_PER_IN = 72.0
 
-FORMATS = ("svg", "pdf", "eps", "dxf")
+VECTOR_FORMATS = ("svg", "pdf", "eps", "dxf")
+PICTURE_FORMATS = ("png", "jpg")
+FORMATS = VECTOR_FORMATS + PICTURE_FORMATS
+PICTURE_PX_PER_IN = 300.0
+MAX_PICTURE_SIDE = 16000
+MAX_PICTURE_PIXELS = 64_000_000
+JPG_QUALITY = 95
 
 
 def filter_text(fmt):
@@ -38,6 +49,8 @@ def filter_text(fmt):
     from kanzonassvg.i18n import tr
     if fmt == "dxf":
         return tr("DXF for CAD, laser and cutting programs") + " (*.dxf)"
+    if fmt == "jpg":
+        return "JPG (*.jpg *.jpeg)"
     return "%s (*.%s)" % (fmt.upper(), fmt)
 
 
@@ -58,8 +71,20 @@ class Size:
 PIXELS = Size()
 
 
+def same_file(a, b):
+    """Whether paths a and b name the same file (also as Windows and macOS compare names:
+    LOGO.PNG and logo.png, when one of them is there)."""
+    if os.path.normcase(os.path.abspath(a)) == os.path.normcase(os.path.abspath(b)):
+        return True
+    try:
+        return os.path.samefile(a, b)
+    except OSError:
+        return False
+
+
 def format_of(path, default="svg"):
     ext = os.path.splitext(path)[1].lower().lstrip(".")
+    ext = "jpg" if ext == "jpeg" else ext
     return ext if ext in FORMATS else default
 
 
@@ -98,6 +123,31 @@ def size_text(svg, size=PIXELS):
         return tr("%d x %d pixels (%s x %s in)") % (round(w), round(h), _short(wi), _short(hi))
     k = MM_PER_IN if size.unit == MM else 1.0
     return "%s x %s %s" % (_short(wi * k), _short(hi * k), tr("in") if size.unit == IN else size.unit)
+
+
+def picture_pixels(svg, size=PIXELS):
+    """A PNG's or JPG's (width, height) in pixels and its pixels to the inch: the picture's
+    pixels at 96 to the inch, or the size asked for at 300 to the inch; within the limits
+    (MAX_PICTURE_SIDE, MAX_PICTURE_PIXELS), with fewer to the inch to fit."""
+    if size.unit == PX:
+        w, h = svg_size(svg)[:2]
+        per_in = PX_PER_IN
+    else:
+        wi, hi = inches(svg, size)
+        w, h, per_in = wi * PICTURE_PX_PER_IN, hi * PICTURE_PX_PER_IN, PICTURE_PX_PER_IN
+    k = min(1.0, MAX_PICTURE_SIDE / max(w, h, 1e-9), math.sqrt(MAX_PICTURE_PIXELS / max(w * h, 1e-9)))
+    w, h = min(MAX_PICTURE_SIDE, max(1, round(w * k))), min(MAX_PICTURE_SIDE, max(1, round(h * k)))
+    while w * h > MAX_PICTURE_PIXELS:                     # (rounding up past the limit)
+        w, h = max(1, w - 1), max(1, h - 1)
+    return w, h, per_in * k
+
+
+def picture_size_text(svg, size=PIXELS):
+    """A PNG's or JPG's size, as the window says it ("1200 x 900 pixels, 300 to the inch")."""
+    from kanzonassvg import i18n
+    from kanzonassvg.i18n import tr
+    w, h, per_in = picture_pixels(svg, size)
+    return tr("%s x %s pixels, %s to the inch") % (i18n.whole(w), i18n.whole(h), i18n.whole(round(per_in)))
 
 
 def _short(v):
@@ -374,6 +424,47 @@ def to_dxf(svg, size=PIXELS):
     return "".join(out)
 
 
+# PNG and JPG
+
+def picture(svg, fmt="png", size=PIXELS):
+    """The trace drawn as a QImage, as picture_pixels says, on a transparent background (PNG)
+    or white (JPG), with its pixels to the inch recorded."""
+    from PySide6.QtCore import Qt
+    from PySide6.QtGui import QImage
+
+    from kanzonassvg import engine
+    from kanzonassvg.i18n import tr
+    w, h, per_in = picture_pixels(svg, size)
+    img = QImage(w, h, QImage.Format.Format_ARGB32_Premultiplied)
+    if img.isNull():
+        raise MemoryError(tr("Not enough memory for a picture of %d x %d pixels.") % (w, h))
+    img.fill(Qt.GlobalColor.transparent if fmt == "png" else Qt.GlobalColor.white)
+    drawing = engine.Drawing(svg)
+    try:
+        drawing.render_image(img, 0.0, 0.0, float(w), float(h))
+    finally:
+        drawing.close()
+    per_m = round(per_in / 0.0254)
+    img.setDotsPerMeterX(per_m)
+    img.setDotsPerMeterY(per_m)
+    return img if fmt == "png" else img.convertToFormat(QImage.Format.Format_RGB32)
+
+
+def to_picture(svg, fmt, size=PIXELS):
+    """A PNG's or JPG's bytes."""
+    from PySide6.QtCore import QBuffer, QByteArray, QIODevice
+    from kanzonassvg.i18n import tr
+    img = picture(svg, fmt, size)
+    data = QByteArray()
+    buf = QBuffer(data)
+    buf.open(QIODevice.OpenModeFlag.WriteOnly)
+    ok = img.save(buf, "PNG" if fmt == "png" else "JPG", -1 if fmt == "png" else JPG_QUALITY)
+    buf.close()
+    if not ok:
+        raise OSError(tr("Couldn't make the %s file.") % fmt.upper())
+    return bytes(data)
+
+
 # saving
 
 def render(svg, fmt, size=PIXELS):
@@ -386,6 +477,8 @@ def render(svg, fmt, size=PIXELS):
         return to_eps(svg, size)
     if fmt == "dxf":
         return to_dxf(svg, size).encode("ascii")
+    if fmt in PICTURE_FORMATS:
+        return to_picture(svg, fmt, size)
     raise ValueError("unknown format: %s" % fmt)
 
 

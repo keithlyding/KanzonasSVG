@@ -22,18 +22,21 @@ def parser():
         "  kanzonassvg --colors 4 *.png -o out   -> out/<name>.svg for each\n"
         "  kanzonassvg --mode bw scan.jpg -o scan.svg\n"
         "  kanzonassvg logo.png -o logo.dxf --width 100mm   -> a DXF 100 mm wide\n"
-        "  kanzonassvg --format pdf *.png -o pdfs",
+        "  kanzonassvg --format pdf *.png -o pdfs\n"
+        "  kanzonassvg logo.jpg -o logo.png --background remove --width 4in\n"
+        "                                        -> a PNG 1200 pixels wide, transparent around it",
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     p.add_argument("inputs", nargs="+", metavar="PICTURE", help="pictures to trace (wildcards work)")
     p.add_argument("-o", "--output", metavar="PATH",
-                   help="the file (one picture: its extension, .svg, .pdf, .eps or .dxf, picks the format), "
+                   help="the file (one picture: its extension, .svg, .pdf, .eps, .dxf, .png or .jpg, picks the format), "
                    "or a folder for them (default: next to each picture)")
     p.add_argument("--format", choices=export.FORMATS, default=None,
                    help="save as this (default: the -o file's extension, or svg)")
     p.add_argument("--width", default=None, metavar="SIZE", type=width_size,
                    help="the saved width, like 4in or 100mm (the height follows; default: the picture's "
-                   "pixels, 96 to the inch). A DXF is in mm, or in inches with an in width")
+                   "pixels, 96 to the inch). A DXF is in mm, or in inches with an in width. A PNG or JPG is "
+                   "the trace drawn at 300 pixels to the inch (at the picture's pixels without --width)")
     p.add_argument("-f", "--force", action="store_true", help="replace files that are already there")
     p.add_argument("--no-auto", action="store_true",
                    help="don't pick settings for each picture: use the defaults (8 colors, smoothed) and "
@@ -133,11 +136,13 @@ def expand(inputs):
 
 
 def output_path(src, output, many, fmt="svg"):
-    base = os.path.splitext(os.path.basename(src))[0] + "." + fmt
+    """Where src's trace goes (never over src: a PNG next to a PNG is <name>-traced.png, as in
+    the window's Convert many pictures)."""
+    from kanzonassvg import batch
     if not output:
-        return os.path.join(os.path.dirname(os.path.abspath(src)), base)
+        return batch.output_path(src, None, fmt)
     if many or os.path.isdir(output) or output.endswith(("/", "\\")):
-        return os.path.join(output, base)
+        return batch.output_path(src, output, fmt)
     return output
 
 
