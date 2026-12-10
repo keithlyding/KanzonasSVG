@@ -44,9 +44,12 @@ def convert(src, dst, fmt, size, options=None, enlarge=tracing.AUTO, progress=No
 
 
 def picture_files(folder):
-    """The pictures in folder (not in folders inside it), sorted by name; not SVGs (they're
-    vector already, and the folder may hold the SVGs made from its pictures)."""
-    exts = tuple("." + e for e in image.supported_suffixes() if e not in ("svg", "svgz"))
+    """The pictures in folder (not in folders inside it), sorted by name; not the kinds of file
+    KanzonasSVG saves (SVG, PDF, EPS, DXF): they're vector already, and the folder may hold the
+    files made from its pictures. (Qt reads PDFs as pictures when PySide6_Pdf is installed, as
+    the full PySide6 package has it: a folder converted to PDF was then taken again, its PDFs
+    traced as pictures.)"""
+    exts = tuple("." + e for e in image.supported_suffixes() if e not in export.FORMATS + ("svgz",))
     try:
         names = sorted(os.listdir(folder), key=str.lower)
     except OSError:

@@ -414,7 +414,7 @@ vez. También se abre cuando elige varias imágenes en <b>Abrir imagen</b>, o ar
 imágenes (o una carpeta) a la ventana.</p>
 <ol>
 <li>Añada imágenes con <b>Añadir imágenes...</b>, <b>Añadir una carpeta...</b> (las imágenes que
-contiene, no los SVG) o arrastrándolas a la lista.</li>
+contiene, no los archivos SVG, PDF, EPS o DXF) o arrastrándolas a la lista.</li>
 <li>Elija los <b>Ajustes</b>: <b>Ajustes automáticos para cada imagen</b> (cada una recibe los
 ajustes que le convienen, como al abrirla, con <b>Ajustar formas</b> como usted lo puso), o
 <b>Los ajustes que se ven ahora</b>, los mismos para todas (no las ediciones de color, que son

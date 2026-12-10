@@ -119,6 +119,22 @@ class TestBatch(unittest.TestCase):
         with open(there) as f:
             self.assertTrue(f.read().startswith("<?xml"))
 
+    def test_a_folder_leaves_out_the_files_it_saves(self):
+        # (1.5.11) with PySide6_Pdf installed (the full PySide6 package has it) Qt reads PDFs as
+        # pictures, so a folder converted to PDF had its PDFs taken again as pictures to trace:
+        # the self test's "converting many" failed. Whichever kinds Qt reads, the kinds of file
+        # KanzonasSVG saves are left out (shown here as if Qt read them all).
+        for name in ("a.pdf", "a.eps", "a.dxf", "a.svg", "d.svgz", "e.PDF"):
+            with open(os.path.join(self.dir, name), "wb") as f:
+                f.write(b"x")
+        real = image.supported_suffixes
+        image.supported_suffixes = lambda: sorted(set(real()) | {"pdf", "eps", "dxf", "svg", "svgz"})
+        try:
+            found = batch.picture_files(self.dir)
+        finally:
+            image.supported_suffixes = real
+        self.assertEqual([os.path.basename(p) for p in found], ["a.png", "b.png", "c.jpg"])
+
     def test_the_list(self):
         sub = os.path.join(self.dir, "sub")
         os.mkdir(sub)

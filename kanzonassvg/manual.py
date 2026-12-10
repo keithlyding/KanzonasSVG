@@ -404,7 +404,7 @@ also opens when you pick several pictures in <b>Open picture</b>, or drag severa
 a folder) into the window.</p>
 <ol>
 <li>Add pictures with <b>Add pictures...</b>, <b>Add a folder...</b> (the pictures in it, not
-SVGs) or by dragging them into the list.</li>
+the SVG, PDF, EPS or DXF files there) or by dragging them into the list.</li>
 <li>Choose the <b>Settings</b>: <b>Auto settings for each picture</b> (each gets the settings
 that suit it, as when you open it, with <b>Snap shapes</b> as you set it), or
 <b>The settings shown now</b>, the same for all (not the color edits, which are for the picture

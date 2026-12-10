@@ -2,6 +2,14 @@
 
 Short, plain-language notes for each version; the release text on GitHub is made from them.
 
+## 1.5.11
+
+Fixed:
+- When run from its source code with the full PySide6 package, Add a folder in Convert many
+  pictures took the PDFs in the folder as pictures to trace, including the ones KanzonasSVG
+  had just saved there. It now leaves out SVG, PDF, EPS and DXF files. (The Windows programs and
+  the AppImage weren't affected.)
+
 ## 1.5.10
 
 New:
