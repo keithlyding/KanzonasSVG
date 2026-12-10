@@ -39,7 +39,12 @@ and `help/README.md`.
   in Kanzonas-Site first, with the owner's approval through the Kanzonas-Site session; then, on a
   branch here, `python tools/update_help.py <Kanzonas-Site commit> --sha256 <its SHA-256>`
   copies it in unchanged and records it in `assets/HELP_SOURCE.txt`
-  (tests/test_help_source.py fails if the copy doesn't match the record).
+  (tests/test_help_source.py fails if the copy doesn't match the record). `.gitattributes`
+  keeps its line endings as they are (`-text`): git on Windows would otherwise check it out
+  with CRLF, and the record wouldn't match.
+- When the template changes, nothing is done here right away (the owner, 10 Dec 2026): the
+  newest `help_window.py` is copied in the next time KanzonasSVG's own help changes, or when
+  the owner asks.
 - The help's contents are KanzonasSVG's own: the manual (`kanzonassvg/manual.py`,
   `kanzonassvg/help_es.py`, the same chapter and topic ids in the same order) and its All
   commands chapter (`manual.commands_html`, made from the menus).
