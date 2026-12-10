@@ -23,8 +23,8 @@ ventana, o copie una imagen y use <b>Archivo &gt; Pegar imagen</b> (Ctrl+V).</li
 automáticos</a>) y la traza. La imagen está a la izquierda y el SVG a la derecha.</li>
 <li>Cambie cualquier ajuste de la derecha si quiere: el SVG se actualiza a medida que lo
 hace.</li>
-<li>Guárdelo: <b>Archivo &gt; Guardar como SVG...</b> (Ctrl+Mayús+S), o como archivo PDF, EPS o
-DXF (vea <a href="#saving-a-file">Guardar un archivo</a>). O use <b>Archivo &gt; Copiar SVG</b>
+<li>Guárdelo: <b>Archivo &gt; Guardar como SVG...</b> (Ctrl+Mayús+S), o como archivo PDF, EPS,
+DXF, PNG o JPG (vea <a href="#saving-a-file">Guardar un archivo</a>). O use <b>Archivo &gt; Copiar SVG</b>
 (Ctrl+Mayús+C) y péguelo directamente en Inkscape u otro programa.</li>
 </ol>
 
@@ -363,10 +363,12 @@ teclado.</p>
 <p class="shortcut">Ctrl+Mayús+S, Ctrl+S</p>
 <p class="where">Pestaña Inicio, Guardar; menú Archivo</p>
 <p>Elija el tipo de archivo con su comando: <b>Archivo &gt; Guardar como SVG...</b>
-(Ctrl+Mayús+S), <b>Archivo &gt; Guardar como PDF...</b>, <b>Archivo &gt; Guardar como EPS...</b>
-o <b>Archivo &gt; Guardar como DXF...</b>. Cada uno pregunta dónde, con la extensión del nombre
-ya puesta. En la cinta, <b>Guardar como</b> guarda el tipo que muestra, y su flecha lista los
-cuatro; entonces muestra el último usado.</p>
+(Ctrl+Mayús+S), <b>Archivo &gt; Guardar como PDF...</b>, <b>Archivo &gt; Guardar como EPS...</b>,
+<b>Archivo &gt; Guardar como DXF...</b>, <b>Archivo &gt; Guardar como PNG...</b> o
+<b>Archivo &gt; Guardar como JPG...</b>. Cada uno pregunta dónde, con la extensión del nombre ya
+puesta (nunca la imagen que abrió: un PNG trazado de un PNG se ofrece con su nombre y -traced).
+En la cinta, <b>Guardar como</b> guarda el tipo que muestra, y su flecha lista los seis;
+entonces muestra el último usado.</p>
 <p><b>Archivo &gt; Guardar...</b> (Ctrl+S) pregunta la primera vez (con el tipo guardado la
 última vez), y luego guarda de nuevo en el mismo archivo.</p>
 
@@ -379,6 +381,12 @@ rotulistas, Illustrator y programas que no leen SVG.</li>
 <li><b>DXF</b>: para programas de CAD, láser, CNC y corte de vinilo (LightBurn, AutoCAD,
 LibreCAD, Fusion): los contornos de cada forma como líneas (las curvas se convierten en tramos
 rectos cortos, a menos de 0,025 mm de ellas), una capa por color.</li>
+<li><b>PNG</b> y <b>JPG</b>: el trazado como imagen, dibujado como lo muestra el lado del SVG,
+con bordes limpios, para programas y sitios que aceptan imágenes y no SVG (un documento, una
+diapositiva, una subida a una web). Un PNG es transparente donde se omitió el fondo
+(<b>Fondo</b>: <b>Quitar</b>, vea <a href="#the-settings-panel">El panel de ajustes</a>): una
+forma rápida de quitarle el fondo a un logotipo. Un JPG no puede ser transparente, así que ahí
+es blanco.</li>
 </ul>
 <p class="tip">Un DXF no puede guardar colores de relleno, solo contornos, y no dice su unidad:
 está en milímetros, o en pulgadas cuando el <b>Ancho al guardar</b> está en pulgadas, así que
@@ -395,7 +403,10 @@ otro, y recibe un segundo grupo, para que las formas sigan en su orden.)</p>
 <p><b>Ancho al guardar</b> fija el tamaño del archivo: <b>Píxeles de la imagen</b> conserva el
 tamaño propio de la imagen, 96 píxeles por pulgada (como los cuentan los navegadores, Inkscape e
 Illustrator), o dé un ancho en <b>Pulgadas</b> o <b>Milímetros</b> y el alto lo sigue. La línea
-de debajo muestra el tamaño que tendrán los archivos. Solo cambia lo que se guarda (y se copia),
+de debajo muestra el tamaño que tendrán los archivos. Un PNG o JPG tiene los píxeles de la
+imagen o, con un ancho en pulgadas o milímetros, 300 píxeles por pulgada (la línea dice cuántos
+píxeles son; como mucho 16.000 píxeles por lado y 64 megapíxeles, con menos por pulgada para un
+tamaño mayor). Solo cambia lo que se guarda (y se copia),
 no el trazado, y se conserva para la próxima vez.</p>
 
 <h3 id="copy-svg">Copiar SVG</h3>
@@ -419,8 +430,9 @@ contiene, no los archivos SVG, PDF, EPS o DXF) o arrastrándolas a la lista.</li
 ajustes que le convienen, como al abrirla, con <b>Ajustar formas</b> como usted lo puso), o
 <b>Los ajustes que se ven ahora</b>, los mismos para todas (no las ediciones de color, que son
 para la imagen que se muestra, ni su recorte).</li>
-<li>Elija <b>Guardar como</b>: SVG, PDF, EPS o DXF, con el <b>Ancho al guardar</b> fijado en
-Tamaño (todas las imágenes con ese ancho, o cada una con su propio tamaño en píxeles).</li>
+<li>Elija <b>Guardar como</b>: SVG, PDF, EPS, DXF, PNG o JPG, con el <b>Ancho al guardar</b>
+fijado en Tamaño (todas las imágenes con ese ancho, o cada una con su propio tamaño en píxeles).
+Un PNG guardado junto a una imagen PNG recibe su nombre con -traced, nunca el de la imagen.</li>
 <li>Elija <b>Guardar en</b>: junto a cada imagen, con su nombre, o en una carpeta. Los archivos
 que ya existen se saltan salvo que <b>Reemplazar los archivos que ya existen</b> esté
 activado.</li>
@@ -436,7 +448,8 @@ La ventana sigue usable mientras trabaja.</p>
 vez (en Windows, <code>kanzonassvg-cli.exe</code> en la carpeta del programa). Ejecútelo con
 <code>--help</code> para ver todas las opciones. Por ejemplo:</p>
 <p><code>kanzonassvg-cli --colors 4 *.png -o svgs</code><br>
-<code>kanzonassvg-cli logo.png -o logo.dxf --width 100mm</code></p>
+<code>kanzonassvg-cli logo.png -o logo.dxf --width 100mm</code><br>
+<code>kanzonassvg-cli logo.jpg -o logo.png --background remove --width 4in</code></p>
 <p>La extensión elige el tipo de archivo; <code>--format pdf</code> lo elige para muchos
 archivos; <code>--width</code> admite <code>in</code> o <code>mm</code>. <code>--crop
 X,Y,W,H</code> recorta; <code>--list-colors</code>, <code>--recolor FROM=TO</code> y

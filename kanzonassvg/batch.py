@@ -1,6 +1,6 @@
 """Many pictures at once (File > Convert many pictures...): each picture traced, with Auto
-settings for each or with the settings shown, and saved as SVG, PDF, EPS or DXF at the Saved
-width, next to it or in one folder. The work runs in the background, one picture at a time
+settings for each or with the settings shown, and saved as SVG, PDF, EPS, DXF, PNG or JPG at the
+Saved width, next to it or in one folder. The work runs in the background, one picture at a time
 (the engine already uses every core for each), and can be stopped between pictures or during
 one."""
 
@@ -28,8 +28,15 @@ def picked_options(img, snap=0):
 
 
 def output_path(src, folder, fmt):
-    name = os.path.splitext(os.path.basename(src))[0] + "." + fmt
-    return os.path.join(folder or os.path.dirname(os.path.abspath(src)), name)
+    """Where src's trace is saved: <name>.<fmt> in folder (None or "": next to src); never src
+    itself (a PNG saved next to a PNG is <name>-traced.png)."""
+    stem = os.path.splitext(os.path.basename(src))[0]
+    where = folder or os.path.dirname(os.path.abspath(src))
+    dst = os.path.join(where, stem + "." + fmt)
+    if export.same_file(dst, src):
+        dst = os.path.join(where, stem + "-traced." + fmt)
+    return dst
+
 
 
 def convert(src, dst, fmt, size, options=None, enlarge=tracing.AUTO, progress=None, snap=0):
@@ -44,12 +51,12 @@ def convert(src, dst, fmt, size, options=None, enlarge=tracing.AUTO, progress=No
 
 
 def picture_files(folder):
-    """The pictures in folder (not in folders inside it), sorted by name; not the kinds of file
+    """The pictures in folder (not in folders inside it), sorted by name; not the vector files
     KanzonasSVG saves (SVG, PDF, EPS, DXF): they're vector already, and the folder may hold the
     files made from its pictures. (Qt reads PDFs as pictures when PySide6_Pdf is installed, as
     the full PySide6 package has it: a folder converted to PDF was then taken again, its PDFs
     traced as pictures.)"""
-    exts = tuple("." + e for e in image.supported_suffixes() if e not in export.FORMATS + ("svgz",))
+    exts = tuple("." + e for e in image.supported_suffixes() if e not in export.VECTOR_FORMATS + ("svgz",))
     try:
         names = sorted(os.listdir(folder), key=str.lower)
     except OSError:
@@ -266,7 +273,8 @@ class BatchDialog(QDialog):
             self.size_label.setText(tr("Each picture's own size in pixels (96 to the inch): set Saved width "
                                     "under Size to save them at a width"))
         else:
-            self.size_label.setText(tr("%s %s wide (Saved width, under Size), the height following each picture")
+            self.size_label.setText(tr("%s %s wide (Saved width, under Size), the height following each picture; "
+                                       "PNG and JPG at 300 pixels to the inch")
                                     % (("%.2f" % size.width).rstrip("0").rstrip("."), size.unit))
 
     def _list_changed(self):

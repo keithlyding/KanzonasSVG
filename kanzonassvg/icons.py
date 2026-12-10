@@ -15,6 +15,8 @@ FONT = "materialdesignicons6-webfont-6.9.96.ttf"
 # materialdesignicons6-webfont-charmap-6.9.96.json in qtawesome 1.4.0: reading all of it took
 # 60 ms of the start; tests/test_ribbon.py checks every icon the window names is here)
 CODES = {
+    "file-jpg-box": 0xF0225,
+    "file-png-box": 0xF0E2D,
     "auto-fix": 0xF0068,
     "backup-restore": 0xF006F,
     "content-copy": 0xF018F,

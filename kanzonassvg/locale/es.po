@@ -46,8 +46,8 @@ msgid "%d%% of the picture"
 msgstr "%d%% de la imagen"
 
 #: batch.py:265
-msgid "%s %s wide (Saved width, under Size), the height following each picture"
-msgstr "%s %s de ancho (Ancho al guardar, en Tamaño), el alto según cada imagen"
+msgid "%s %s wide (Saved width, under Size), the height following each picture; PNG and JPG at 300 pixels to the inch"
+msgstr "%s %s de ancho (Ancho al guardar, en Tamaño), el alto según cada imagen; PNG y JPG a 300 píxeles por pulgada"
 
 #: colors_panel.py:239
 msgid "%s (%s%% of the picture)"
@@ -1511,3 +1511,33 @@ msgstr "Atajo"
 #: manual.py:574
 msgid "What it does"
 msgstr "Qué hace"
+
+msgid "Save as PNG..."
+msgstr "Guardar como PNG..."
+
+msgid "Save as JPG..."
+msgstr "Guardar como JPG..."
+
+msgid "Save as PNG"
+msgstr "Guardar como PNG"
+
+msgid "Save as JPG"
+msgstr "Guardar como JPG"
+
+msgid "Save the trace as a PNG picture: transparent where the background was removed"
+msgstr "Guardar el trazado como imagen PNG: transparente donde se quitó el fondo"
+
+msgid "Save the trace as a JPG picture, on white"
+msgstr "Guardar el trazado como imagen JPG, sobre blanco"
+
+msgid "(PNG and JPG: %s)"
+msgstr "(PNG y JPG: %s)"
+
+msgid "%s x %s pixels, %s to the inch"
+msgstr "%s x %s píxeles, %s por pulgada"
+
+msgid "Not enough memory for a picture of %d x %d pixels."
+msgstr "No hay memoria suficiente para una imagen de %d x %d píxeles."
+
+msgid "Couldn't make the %s file."
+msgstr "No se pudo crear el archivo %s."

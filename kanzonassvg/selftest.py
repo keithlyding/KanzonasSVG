@@ -189,7 +189,15 @@ def run(argv):
         dxf = export.render(svg, "dxf", size).decode()
         assert dxf.count("\nPOLYLINE\n") == dxf.count("\nSEQEND\n") > 3 and dxf.endswith("EOF\n"), dxf[-60:]
         assert "COLOR_B2002D" in dxf and "COLOR_1D3F8F" in dxf
-        return "SVG, PDF, EPS, DXF; %d nodes" % export.node_count(svg)
+        # PNG and JPG: the engine's drawing through Qt's PNG and JPEG writers (the plug-ins in
+        # the program), 300 to the inch at 100 mm
+        for fmt in export.PICTURE_FORMATS:
+            pic = QImage.fromData(export.render(svg, fmt, size))
+            assert (pic.width(), pic.height()) == (1181, 787), (fmt, pic.width(), pic.height())
+            assert round(pic.dotsPerMeterX() * 0.0254) == 300, (fmt, pic.dotsPerMeterX())
+            c = pic.pixelColor(271, 394)                    # (inside the red square, at 55, 80)
+            assert c.red() > 128 and c.green() < 60, (fmt, c.name())
+        return "SVG, PDF, EPS, DXF, PNG, JPG; %d nodes" % export.node_count(svg)
 
     def converting_many():
         # File > Convert many pictures: its module in the program, and a picture through it
@@ -198,9 +206,12 @@ def run(argv):
             src = os.path.join(d, "a.png")
             assert img.save(src)
             for fmt in export.FORMATS:
-                res = batch.convert(src, batch.output_path(src, d, fmt), fmt, export.Size(export.IN, 2))
-                assert os.path.getsize(os.path.join(d, "a." + fmt)) > 100, fmt
-            assert batch.picture_files(d) == [src], batch.picture_files(d)
+                dst = batch.output_path(src, d, fmt)
+                res = batch.convert(src, dst, fmt, export.Size(export.IN, 2))
+                assert os.path.getsize(dst) > 100, fmt
+            # (the PNG beside a.png is a-traced.png; the vector files aren't pictures to trace)
+            found = [os.path.basename(p) for p in batch.picture_files(d)]
+            assert found == ["a-traced.png", "a.jpg", "a.png"], found
         return "%d shapes, each format" % res.shapes
 
     def outlines_and_erasing():

@@ -3,7 +3,8 @@
 ![KanzonasSVG](assets/kanzonassvg-logo.png)
 
 Turn pictures (logos, drawings, scans) into SVG files, on Windows and Linux. Or into PDF, EPS
-and DXF, for printers, cutting machines and lasers. In English or Spanish (*View > Language*).
+and DXF, for printers, cutting machines and lasers, or back into a clean PNG or JPG (a PNG with
+the background taken off). In English or Spanish (*View > Language*).
 
 ![The KanzonasSVG window: the ribbon at the top (Home tab: Open, Paste, Convert many, Save, Save as SVG, Copy SVG, Undo, Redo, Auto settings, Update now, the tools Select colors, Crop and Erase), the bar under it saying what the Select colors tool does; on the left, a picture of a yellow sunflower with a brown center on a dark green cactus; on the right, its SVG traced in 6 flat colors with Auto settings, petals, center and cactus matching the picture, its size above it (161 KB, 6 shapes, 4,079 nodes); the settings panel on the right shows Colors mode, 6 colors, Background: Remove, the Colors box with the six colors traced and a dashed swatch for the see-through background, and Saved width: Picture's pixels, 239 x 292 pixels (2.49 x 3.04 in)](docs/screenshot.png)
 
@@ -90,7 +91,8 @@ its controls.
 4. To trace only part of the picture (a drawing in a screenshot, without the toolbars around
    it), **Crop** (*Trace > Crop picture*, Ctrl+R) and drag across that part.
 5. *File > Save as SVG...* (Ctrl+Shift+S), *Save as PDF...*, *Save as EPS...* or
-   *Save as DXF...* (on the ribbon, **Save as** and its arrow), or *File > Copy SVG*
+   *Save as DXF...*, *Save as PNG...* or *Save as JPG...* (on the ribbon, **Save as** and its
+   arrow), or *File > Copy SVG*
    (Ctrl+Shift+C) to paste it into Inkscape or another program.
 
 The mouse wheel moves the picture, Ctrl+wheel zooms; the settings panel's numbers change with
@@ -103,7 +105,7 @@ pictures. *Help > User manual* (F1) is in chapters, with a search and a list of 
 
 **Many pictures at once**: *File > Convert many pictures...* (Ctrl+Shift+O), or pick or drag
 in several pictures (or a folder). Each is traced with Auto settings for it, or with the settings
-shown, and saved as SVG, PDF, EPS or DXF next to it or in one folder; the list says what happened
+shown, and saved as SVG, PDF, EPS, DXF, PNG or JPG next to it or in one folder; the list says what happened
 to each. It works in the background: the window stays usable.
 
 **For cutting machines and lasers** (Cricut, Silhouette, LightBurn, CNC): each color is a group
@@ -195,7 +197,7 @@ What each does:
 | The result while you set it up | A small preview | The SVG beside the picture, zooming together |
 | Many files at once | | *Convert many pictures* in the window, and the command line |
 | Snapping to straight lines, right angles, circles | | Snap shapes |
-| Saving as | SVG, PDF, EPS, DXF and more (it's a vector editor) | SVG, PDF, EPS, DXF, at a width in inches or mm, one group per color |
+| Saving as | SVG, PDF, EPS, DXF and more (it's a vector editor) | SVG, PDF, EPS, DXF, PNG, JPG, at a width in inches or mm, one group per color |
 | Editing the SVG afterwards | Yes: it's a vector editor | No: open the SVG in Inkscape, Illustrator or another editor |
 | Pixel art (Depixelize), selecting the foreground (SIOX) | Yes | No |
 | Systems | Windows, macOS, Linux | Windows, Linux |

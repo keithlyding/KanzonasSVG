@@ -2,6 +2,15 @@
 
 Short, plain-language notes for each version; the release text on GitHub is made from them.
 
+## 1.5.12
+
+New:
+- **Save as PNG and JPG** (File menu, and on the ribbon under Save as): the trace saved as a
+  picture with clean edges. A PNG is transparent where the background was removed (Background:
+  Remove), a quick way to take the background off a logo; a JPG is white there. At the
+  picture's size, or at a Saved width in inches or millimeters at 300 pixels to the inch. Also
+  in Convert many pictures and on the command line.
+
 ## 1.5.11
 
 Fixed:
