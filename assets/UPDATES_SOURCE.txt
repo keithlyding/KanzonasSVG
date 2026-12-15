@@ -1,0 +1,8 @@
+# When KanzonasSVG checks for updates by itself is the Kanzonas apps' shared standard,
+# kept in Kanzonas-Site (updates/SPEC.md), the single source of truth for it. Don't edit
+# kanzonassvg/update_schedule.py here: change it there, then run tools/update_schedule_source.py with
+# the new commit (tests/test_update_source.py checks the copy against this record).
+repo: https://github.com/keithlyding/Kanzonas-Site
+commit: 50866bfbb002b6f77e2e6180f5f9b6f015abf86f
+schedule version: 2.0
+kanzonassvg/update_schedule.py: updates/update_schedule.py sha256 fcfe6c34fa46ff937ee126cd7ce12283d9859a1347e0b15b39b6b9e0160190b9

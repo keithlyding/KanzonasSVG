@@ -455,10 +455,14 @@ manual, and Qt's own buttons and dialogs.</p>
 
 <h3 id="checking-for-updates">Checking for updates</h3>
 <p class="where">Help menu; View tab, Help</p>
-<p>Once a day, a few seconds after it starts, KanzonasSVG asks GitHub whether a newer version is
-out (<b>Help &gt; Check for updates automatically</b>, on at first; when you're offline it just
-tries again the next day). When there is one, no window pops up: a notice in the status bar
-says so, with buttons:</p>
+<p><b>When it asks</b>: KanzonasSVG asks GitHub whether a newer version is out the first time
+you open it each day (a few seconds after it starts), and at 8 AM if it's open then, your
+computer's time; never at any other time. <b>Help &gt; Check for updates automatically</b> turns
+it off (on at first).</p>
+<p><b>Asleep at 8 AM</b>: left open overnight on a computer that was asleep at 8, it asks within
+an hour of waking.</p>
+<p><b>A newer version</b>: no window pops up: a notice in the status bar says so, with
+buttons:</p>
 <ul>
 <li><b>What's new</b> shows what changed since your version.</li>
 <li><b>Update now</b> updates it (see <a href="#updating">Updating</a>).</li>
@@ -466,8 +470,11 @@ says so, with buttons:</p>
 <li><b>Skip this version</b> stops telling you about that version.</li>
 <li><b>Later</b> hides the notice.</li>
 </ul>
-<p>When there's nothing newer, the status bar says so for a few seconds.
-<b>Help &gt; Check for updates...</b> asks at once and answers in a box: what's new since your
+<p><b>Nothing newer</b>: the status bar says so for a few seconds.</p>
+<p><b>Can't reach GitHub</b> (no connection, no answer, or GitHub's limit for your network
+reached): a notice in the status bar says so in plain words and stays until you close it or a
+check works. <b>Try again</b> asks at once. It doesn't try again by itself.</p>
+<p><b>Help &gt; Check for updates...</b> asks at once and answers in a box: what's new since your
 version (the notes of
 each newer version), with <b>Update now</b>, <b>Download</b> and <b>Later</b>, or that you have
 the latest version.</p>

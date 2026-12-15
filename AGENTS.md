@@ -50,7 +50,27 @@ and `help/README.md`.
   commands chapter (`manual.commands_html`, made from the menus).
 - Every change to the help (the manual's text, its All commands chapter) is checked with the
   Kanzonas-Site session before it merges: send it what changes (with a picture when it shows),
-  one message per change; it checks the change against SPEC.md and answers.
+  one message per change; it checks the change against SPEC.md and answers. What that check
+  may require is only what SPEC.md and the template set (structure, ids, where/shortcut/tip
+  lines, menu names as the menu shows them, working links, American spelling); its notes on
+  wording or content are suggestions, and how a feature works is for this app and the owner
+  (the owner, 10 Dec 2026).
+- Tell the Kanzonas-Site session when a change alters what the app keeps or sends (its privacy
+  page says so).
+
+## Update schedule
+When the app checks for updates by itself (the first start of the day, and 8 AM if it's open;
+never otherwise, no retries, and a check that can't reach GitHub always says so with Try again)
+is the Kanzonas apps' shared standard, kept in the Kanzonas-Site repository's `updates/` folder
+(`updates/SPEC.md`; the owner's decision, 10 Dec 2026). Its code, `kanzonassvg/update_schedule.py`,
+is copied in unchanged: never edit it here. Change it there first, then here run
+`python tools/update_schedule_source.py <that site commit> --sha256 <its SHA-256>` on a branch
+(it records the commit and SHA-256 in `assets/UPDATES_SOURCE.txt`; tests/test_update_source.py
+fails if the copy doesn't match that record; `.gitattributes` keeps its line endings), as a
+user-facing change checked with the Kanzonas-Site session. Asking GitHub, the update box and
+Update now stay this app's own (`kanzonassvg/updates.py`). When the standard changes there,
+nothing is done here right away: it's built in with the next release that fixes or upgrades
+something anyway.
 
 ## Testing (the owner's rule, as in KanzonasPDF and KanzonasCAD: exhaustive on major revisions,
 ## lighter on minor ones)

@@ -393,10 +393,6 @@ msgstr "Copiar SVG"
 msgid "Couldn't draw the SVG."
 msgstr "No se pudo dibujar el SVG."
 
-#: updates.py:519
-msgid "Couldn't reach GitHub to check for updates (%s)."
-msgstr "No se pudo conectar con GitHub para buscar actualizaciones (%s)."
-
 #: engine.py:386
 msgid "Couldn't read the SVG to show it."
 msgstr "No se pudo leer el SVG para mostrarlo."
@@ -535,10 +531,6 @@ msgstr "Software libre bajo la Licencia Pública General de GNU, versión 2 o po
 #: app.py:1217
 msgid "From %s to %s"
 msgstr "De %s a %s"
-
-#: updates.py:528
-msgid "GitHub sent an unexpected answer. Try again later."
-msgstr "GitHub envió una respuesta inesperada. Inténtelo más tarde."
 
 #: app.py:1202
 msgid "Grays"
@@ -1404,10 +1396,6 @@ msgstr "Cómo usar KanzonasSVG: cada herramienta, ajuste y comando"
 msgid "Ask GitHub now whether a newer version is out"
 msgstr "Preguntar ahora a GitHub si hay una versión más nueva"
 
-#: app.py:1411
-msgid "Once a day, ask GitHub whether a newer version is out"
-msgstr "Una vez al día, preguntar a GitHub si hay una versión más nueva"
-
 #: app.py:1412
 msgid "The version, where the tracing comes from, and the license"
 msgstr "La versión, de dónde viene el trazado y la licencia"
@@ -1541,3 +1529,43 @@ msgstr "No hay memoria suficiente para una imagen de %d x %d píxeles."
 
 msgid "Couldn't make the %s file."
 msgstr "No se pudo crear el archivo %s."
+
+#: updates.py
+msgid "Couldn't check for updates: %s"
+msgstr "No se pudieron buscar actualizaciones: %s"
+
+#: updates.py
+msgid "GitHub's limit for checks from this network was reached (try again in an hour)."
+msgstr "se alcanzó el límite de GitHub para las consultas desde esta red (inténtelo de nuevo en una hora)."
+
+#: updates.py
+msgid "GitHub didn't answer."
+msgstr "GitHub no respondió."
+
+#: updates.py
+msgid "the connection to GitHub couldn't be made secure."
+msgstr "no se pudo establecer una conexión segura con GitHub."
+
+#: updates.py
+msgid "GitHub couldn't answer just now."
+msgstr "GitHub no pudo responder en este momento."
+
+#: updates.py
+msgid "no connection to GitHub."
+msgstr "no hay conexión con GitHub."
+
+#: updates.py
+msgid "GitHub sent something unexpected."
+msgstr "GitHub envió algo inesperado."
+
+#: app.py
+msgid "Try again"
+msgstr "Reintentar"
+
+#: app.py
+msgid "Ask GitHub again now"
+msgstr "Preguntar de nuevo a GitHub ahora"
+
+#: app.py
+msgid "Ask GitHub whether a newer version is out the first time KanzonasSVG starts each day, and at 8 AM if it's open"
+msgstr "Preguntar a GitHub si hay una versión más nueva la primera vez que KanzonasSVG se abre cada día, y a las 8 de la mañana si está abierto"

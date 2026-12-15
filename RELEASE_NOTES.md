@@ -2,6 +2,18 @@
 
 Short, plain-language notes for each version; the release text on GitHub is made from them.
 
+## 1.5.13
+
+Changed:
+- **When it checks for updates**: the first time you open KanzonasSVG each day, and at 8 AM if
+  it's open then (your computer's time); never at any other time. When it can't reach GitHub, a
+  notice in the status bar says so in plain words, with Try again; before, an automatic check
+  that failed said nothing.
+
+Fixed:
+- Long one-pixel zigzags and fine checkerboard patterns trace about three times faster (the
+  same SVG, to the byte).
+
 ## 1.5.12
 
 New:

@@ -467,10 +467,14 @@ botones y cuadros de diálogo propios de Qt.</p>
 
 <h3 id="checking-for-updates">Buscar actualizaciones</h3>
 <p class="where">Menú Ayuda; pestaña Ver, Ayuda</p>
-<p>Una vez al día, unos segundos después de abrirse, KanzonasSVG pregunta a GitHub si hay una
-versión más nueva (<b>Ayuda &gt; Buscar actualizaciones automáticamente</b>, activado al
-principio; cuando no hay conexión simplemente lo intenta de nuevo al día siguiente). Cuando la
-hay, no se abre ninguna ventana: un aviso en la barra de estado lo dice, con botones:</p>
+<p><b>Cuándo pregunta</b>: KanzonasSVG pregunta a GitHub si hay una versión más nueva la primera
+vez que lo abre cada día (unos segundos después de abrirse), y a las 8 de la mañana si está
+abierto, según la hora de su computadora; nunca en otro momento. <b>Ayuda &gt; Buscar
+actualizaciones automáticamente</b> lo desactiva (activado al principio).</p>
+<p><b>Suspendida a las 8</b>: si queda abierto de noche en una computadora suspendida a las 8,
+pregunta como mucho una hora después de que se reactive.</p>
+<p><b>Una versión más nueva</b>: no se abre ninguna ventana: un aviso en la barra de estado lo
+dice, con botones:</p>
 <ul>
 <li><b>Novedades</b> muestra lo que cambió desde su versión (las notas están en inglés).</li>
 <li><b>Actualizar ahora</b> la actualiza (vea <a href="#updating">Actualizar</a>).</li>
@@ -478,8 +482,12 @@ hay, no se abre ninguna ventana: un aviso en la barra de estado lo dice, con bot
 <li><b>Omitir esta versión</b> deja de avisar de esa versión.</li>
 <li><b>Más tarde</b> oculta el aviso.</li>
 </ul>
-<p>Cuando no hay nada más nuevo, la barra de estado lo dice unos segundos.
-<b>Ayuda &gt; Buscar actualizaciones...</b> pregunta en el acto y contesta en un cuadro: las
+<p><b>Nada más nuevo</b>: la barra de estado lo dice unos segundos.</p>
+<p><b>Sin conexión con GitHub</b> (sin conexión, sin respuesta, o el límite de GitHub para su red
+alcanzado): un aviso en la barra de estado lo dice con palabras sencillas y se queda hasta que lo
+cierre o una búsqueda funcione. <b>Reintentar</b> pregunta en el acto. No lo vuelve a intentar por
+su cuenta.</p>
+<p><b>Ayuda &gt; Buscar actualizaciones...</b> pregunta en el acto y contesta en un cuadro: las
 novedades desde su
 versión (las notas de cada versión más nueva), con <b>Actualizar ahora</b>, <b>Descargar</b> y
 <b>Más tarde</b>, o que tiene la última versión.</p>

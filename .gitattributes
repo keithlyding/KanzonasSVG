@@ -1,3 +1,5 @@
 # The help window is checked byte for byte against assets/HELP_SOURCE.txt (tests/test_help_source.py):
 # never let git turn its line endings into CRLF on Windows.
 kanzonassvg/help_window.py -text
+# The update schedule is checked byte for byte against assets/UPDATES_SOURCE.txt (tests/test_update_source.py).
+kanzonassvg/update_schedule.py -text
