@@ -34,4 +34,20 @@ Changed for KanzonasSVG (each change marked "(KanzonasSVG)" in the code):
   checkerboard 32,767 x 2 pixels: 2.4 s in Brightness steps (40 minutes before). Not faster: a
   long straight edge with one-pixel notches in no pattern (about 5 s a layer at 32,767 pixels),
   which no period fits.
+- That check made quicker (KanzonasSVG 1.5.13): whether the path repeats itself p points
+  further on was three positions and four remainders, for each of the 16 periods at every
+  point; it's now one comparison of what decides it, kept for each point once a search is long
+  (`kz_lon_keys`: the step to the next point and how far ahead the next corner is). The same
+  `lon` (`tests/lon_exact.c`).
+- Inverting a path row by row (KanzonasSVG 1.5.13, `decompose.c`). After finding a path,
+  `xor_path` inverts the pixels inside it by inverting, for each vertical step, the row from the
+  step to the path's left edge: on a long one-pixel zigzag, time growing with the square of its
+  width (25 ms a layer at 32,767 pixels, more than `calc_lon`). A closed path steps across each
+  row an even number of times, so a pixel ends up inverted when an odd number of the row's steps
+  are at or left of it: `xor_path_rows` marks each row's steps and inverts the pixels between them
+  in one pass along the row, and `xor_path` uses it when that's less work. The same pixels:
+  `tests/xor_exact.c` checks it against Potrace's own (`tests/xor_reference.c`) on every path of
+  random pictures, with 64-bit and 32-bit words. With both: the checkerboard 32,767 x 2 pixels in
+  256 Brightness steps 1.0 s on 4 cores (2.75 s before), 3.6 s on one (11.1 s); the SVGs of the
+  reference pictures, every mode, byte for byte the same.
 
