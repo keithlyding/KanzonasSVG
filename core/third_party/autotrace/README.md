@@ -24,7 +24,7 @@ https://github.com/autotrace/autotrace. Changes for KanzonasSVG:
   background color is passed along instead of kept in a static variable.
 - `pxl-outline.c`: `find_centerline_pixels` checks `test_cancel` at each row (it only did after
   the whole picture).
-- Fixes from Autotrace's own releases (checked up to 0.31.14) to the code carried here:
+- Fixes from Autotrace's own releases (checked up to 0.40.1) to the code carried here:
   `find_centerline_pixels` counts rows and columns in `unsigned int` (169cdf3; a `signed short`
   went negative past 32,767 and read far outside the picture: a crash on Centerline);
   `find_one_outline`'s outline and `fit_one_spline`'s spline start zeroed (356e4e8, eb2f6ae);
@@ -44,6 +44,13 @@ https://github.com/autotrace/autotrace. Changes for KanzonasSVG:
   as nothing here runs them: the fixes to despeckling (e55e676) and to Autotrace's own color
   reduction (90a7ff7), and the bound on subdividing curves (ce590cd; it recursed for ever with
   an error threshold of 0, and the engine keeps it at 0.1 or more).
+  0.40.0 and 0.40.1 (December 2026) list no security fixes (0.40.1 only repairs the Windows
+  installer). Autotrace's other advisories don't reach this copy: GHSA-f847-h4mj-mgmf (an
+  overflow growing `pxl-outline.c`'s lists with GLib older than 2.72) is in code replaced here
+  by `XGROW`, which counts in `size_t`; GHSA-4vm4-phf3-4pfr (an overflow despeckling pictures
+  over 716 million pixels) is in despeckling, which the engine never turns on (`fit.c`'s
+  `despeckle_level` stays 0); GHSA-6hvf-q3qj-fj9v, GHSA-666m-6qxm-3623 and GHSA-75xg-mchm-ch42
+  are in the EMF and SVG writers and the BMP reader, left out here.
 
 Copyright (C) 2000-2002 Martin Weber and the Autotrace authors. GNU GPL version 2 or later
 (COPYING); some files GNU LGPL 2.1 or later, as their headers say (COPYING.LIB).

@@ -1413,7 +1413,7 @@ class MainWindow(QMainWindow):
             "a_select_none": tr("Unselect every color (Esc)"),
             "a_help": tr("How to use KanzonasSVG: every tool, setting and command"),
             "a_check": tr("Ask GitHub now whether a newer version is out"),
-            "a_auto_updates": tr("Once a day, ask GitHub whether a newer version is out"),
+            "a_auto_updates": tr("Ask GitHub whether a newer version is out the first time KanzonasSVG starts each day, and at 8 AM if it's open"),
             "a_about": tr("The version, where the tracing comes from, and the license"),
         }
         for attr, text in what.items():
@@ -2400,29 +2400,70 @@ class MainWindow(QMainWindow):
             from kanzonassvg.updates import UpdateChecker
             self._upd = UpdateChecker(self.qs, self)
             self._upd.found.connect(self._update_found)
-            self._upd.result.connect(lambda t: QMessageBox.information(self, tr("Check for updates"), t))
-            self._upd.checked.connect(lambda t: self.statusBar().showMessage(tr("Checked for updates: %s") % t, 8000))
+            self._upd.result.connect(self._update_result)
+            self._upd.checked.connect(self._update_checked)
+            self._upd.failed.connect(self._update_failed)
         return self._upd
 
     def auto_updates_changed(self, on):
         self.updater().set_enabled(on)
 
     def start_update_check(self):
-        """A few seconds after start-up: checks at most once a day, if on. While KanzonasSVG stays
-        open, it looks every hour whether a day has passed. First, after Update now ran a setup,
-        says if the update didn't take."""
+        """A few seconds after start-up: checks if this is the first start today (and the automatic
+        check is on), then at 8 AM while KanzonasSVG is open (Kanzonas-Site updates/SPEC.md).
+        First, after Update now ran a setup, says if the update didn't take."""
         if self.closing:
             return
         self._update_outcome()
-        self.updater().check_if_due()
-        if getattr(self, "_update_timer", None) is None:
-            self._update_timer = QTimer(self)
-            self._update_timer.timeout.connect(lambda: self.updater().check_if_due())
-            self._update_timer.start(3600 * 1000)
+        self.updater().check_at_start()
 
     def check_updates(self):
         self.statusBar().showMessage(tr("Checking for updates..."), 3000)
         self.updater().check(manual=True)
+
+    def _close_failed_notice(self):
+        """A check worked: the notice that one couldn't reach GitHub goes."""
+        bar = getattr(self, "_update_bar", None)
+        if bar is not None and bar.objectName() == "update-failed":
+            self._close_update_bar()
+
+    def _update_result(self, text):
+        self._close_failed_notice()
+        QMessageBox.information(self, tr("Check for updates"), text)
+
+    def _update_checked(self, text):
+        self._close_failed_notice()
+        self.statusBar().showMessage(tr("Checked for updates: %s") % text, 8000)
+
+    def _update_failed(self, text, manual):
+        """A check couldn't reach GitHub: one asked for answers in a box, an automatic one in a
+        notice in the status bar that stays until it's closed or a check works, never a box
+        (updates/SPEC.md). Both have Try again; nothing else tries again."""
+        if manual:
+            box = QMessageBox(QMessageBox.Icon.Warning, tr("Check for updates"), text, parent=self)
+            again = box.addButton(tr("Try again"), QMessageBox.ButtonRole.AcceptRole)
+            box.addButton(QMessageBox.StandardButton.Close)
+            box.exec()
+            if box.clickedButton() is again:
+                self.check_updates()
+            return
+        self._close_update_bar()
+        bar = QWidget()
+        bar.setObjectName("update-failed")
+        h = QHBoxLayout(bar)
+        h.setContentsMargins(0, 0, 0, 0)
+        h.addWidget(QLabel(text))
+        again = QPushButton(tr("Try again"))
+        again.setToolTip(tr("Ask GitHub again now"))
+        close = QPushButton(tr("Close"))
+        again.clicked.connect(lambda: (self._close_update_bar(), self.check_updates()))
+        close.clicked.connect(self._close_update_bar)
+        h.addWidget(again)
+        h.addWidget(close)
+        self._update_bar = bar
+        self.statusBar().clearMessage()
+        self.statusBar().addWidget(bar)
+        bar.show()
 
     def _close_update_bar(self):
         bar = getattr(self, "_update_bar", None)
@@ -2435,6 +2476,7 @@ class MainWindow(QMainWindow):
         """A newer version: asked for, the update box; found by the automatic check, a notice in
         the status bar (no window pops up), as KanzonasPDF's."""
         if self._upd.manual:
+            self._close_failed_notice()
             self.update_box(version)        # asked for: answer in a box
             return
         self._close_update_bar()

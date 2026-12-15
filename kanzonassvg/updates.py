@@ -27,7 +27,6 @@ folder, so an update can't touch them.
 
 import hashlib
 import json
-import math
 import os
 import shutil
 import sys
@@ -35,16 +34,15 @@ import time
 import zipfile
 from urllib.parse import urlparse
 
-from PySide6.QtCore import QCoreApplication, QObject, QUrl, Signal
+from PySide6.QtCore import QCoreApplication, QObject, QTimer, QUrl, Signal
 from PySide6.QtNetwork import QNetworkAccessManager, QNetworkReply, QNetworkRequest
 
-from kanzonassvg import APP_NAME, __version__
+from kanzonassvg import APP_NAME, __version__, update_schedule
 from kanzonassvg.i18n import tr
 
 REPO = "keithlyding/KanzonasSVG"
 API = "https://api.github.com/repos/" + REPO + "/releases?per_page=20"
 RELEASES_PAGE = "https://github.com/" + REPO + "/releases"
-DAY = 24 * 3600
 PORTABLE_ZIP = "KanzonasSVG-windows.zip"
 APPIMAGE = "KanzonasSVG-x86_64.AppImage"    # the Linux release file (its name never changes)
 EXE = "KanzonasSVG.exe"
@@ -58,7 +56,8 @@ USER_AGENT = (APP_NAME + "/" + __version__).encode()
 
 # settings (QSettings keys)
 KEY_CHECK = "updates/check"
-KEY_LAST = "updates/last"
+KEY_LAST = "updates/last"     # when GitHub last answered a check
+KEY_DAY = "updates/day"       # the day KanzonasSVG was last started (update_schedule.today_key)
 KEY_SKIP = "updates/skip"
 KEY_PENDING = "updates/pending"   # the setup Update now ran, until the next start (update_outcome)
 
@@ -485,13 +484,36 @@ def restart_env(env=None):
 
 # the check
 
+def failure_text(error, status=None):
+    """What went wrong with a check, in plain words (Kanzonas-Site updates/SPEC.md: never a bare
+    error code). error is the reply's QNetworkReply.NetworkError, status its HTTP status or None."""
+    E = QNetworkReply.NetworkError
+    if status in (403, 429):
+        why = tr("GitHub's limit for checks from this network was reached (try again in an hour).")
+    elif error in (E.OperationCanceledError, E.TimeoutError, E.RemoteHostClosedError):
+        why = tr("GitHub didn't answer.")
+    elif error in (E.SslHandshakeFailedError, E.InsecureRedirectError):
+        why = tr("the connection to GitHub couldn't be made secure.")
+    elif status:
+        why = tr("GitHub couldn't answer just now.")
+    else:
+        why = tr("no connection to GitHub.")
+    return tr("Couldn't check for updates: %s") % why
+
+
 class UpdateChecker(QObject):
-    """found(version) when a newer release exists (self.release is its entry, self.releases every
+    """When to check and the check itself. Checks by itself only as Kanzonas-Site's updates/SPEC.md
+    says (update_schedule.py): the first time KanzonasSVG starts each day (check_at_start) and at
+    8 AM while it's open (aim, from one single-shot timer); never again to retry.
+
+    found(version) when a newer release exists (self.release is its entry, self.releases every
     release listed); result(text) answers a check the user asked for; checked(text) says an
-    automatic check found nothing newer (as KanzonasPDF's: the window shows it in the status bar)."""
+    automatic check found nothing newer (as KanzonasPDF's: the window shows it in the status bar);
+    failed(text, manual) says, in plain words, that a check couldn't reach GitHub."""
     found = Signal(str)
     result = Signal(str)
     checked = Signal(str)
+    failed = Signal(str, bool)
 
     def __init__(self, settings, parent=None, api=API):
         super().__init__(parent)
@@ -503,6 +525,10 @@ class UpdateChecker(QObject):
         self.releases = []
         self._reply = None
         self._reply_manual = False
+        self.target = None              # the 8 AM the timer is aimed at (seconds since the epoch)
+        self.timer = QTimer(self)
+        self.timer.setSingleShot(True)
+        self.timer.timeout.connect(lambda: self.at_timer())
 
     def enabled(self):
         return str(self.settings.value(KEY_CHECK, "true")).lower() not in ("false", "0")
@@ -510,18 +536,33 @@ class UpdateChecker(QObject):
     def set_enabled(self, on):
         self.settings.setValue(KEY_CHECK, "true" if on else "false")
 
-    def due(self):
-        try:
-            last = float(self.settings.value(KEY_LAST, 0) or 0)
-        except (TypeError, ValueError):
-            last = 0
-        now = time.time()
-        # (a time in the future: the clock was changed; check rather than wait)
-        return not math.isfinite(last) or last > now or now - last >= DAY
+    def start_check_due(self, now=None):
+        """At start-up: True the first time KanzonasSVG starts today. Saves today either way."""
+        due = update_schedule.start_check_due(now, str(self.settings.value(KEY_DAY, "") or ""))
+        self.settings.setValue(KEY_DAY, update_schedule.today_key(now))
+        return due
 
-    def check_if_due(self):
-        if self.enabled() and self.due():
+    def check_at_start(self, now=None):
+        """A few seconds after start-up: checks if it's the first start today and the automatic
+        check is on, then aims the timer at the next 8 AM."""
+        if self.start_check_due(now) and self.enabled():
             self.check(manual=False)
+        self.aim(now)
+
+    def aim(self, now=None):
+        """Aims the single-shot timer at the next 8 AM, looking at the clock at least once an hour
+        (update_schedule.wait_ms): the timer itself sends nothing."""
+        if now is None:
+            now = time.time()
+        self.target = update_schedule.next_eight(now)
+        self.timer.start(update_schedule.wait_ms(now, self.target))
+
+    def at_timer(self, now=None):
+        if now is None:
+            now = time.time()
+        if update_schedule.eight_due(now, self.target) and self.enabled():
+            self.check(manual=False)
+        self.aim(now)
 
     def busy(self):
         return self._reply is not None and self._reply.isRunning()
@@ -544,11 +585,12 @@ class UpdateChecker(QObject):
 
     def _done(self, reply, manual):
         reply.deleteLater()
-        if self._reply is reply:
-            self._reply = None
+        if self._reply is not reply:
+            return                      # replaced by a check asked for (check): that one answers
+        self._reply = None
         if reply.error() != QNetworkReply.NetworkError.NoError:
-            if manual and reply.error() != QNetworkReply.NetworkError.OperationCanceledError:
-                self.result.emit(tr("Couldn't reach GitHub to check for updates (%s).") % reply.errorString())
+            status = reply.attribute(QNetworkRequest.Attribute.HttpStatusCodeAttribute)
+            self.failed.emit(failure_text(reply.error(), status), manual)
             return
         raw = bytes(reply.readAll())
         try:
@@ -556,8 +598,8 @@ class UpdateChecker(QObject):
         except (ValueError, RecursionError):
             data = None
         if not isinstance(data, list):
-            if manual:
-                self.result.emit(tr("GitHub sent an unexpected answer. Try again later."))
+            self.failed.emit(tr("Couldn't check for updates: %s") % tr("GitHub sent something unexpected."),
+                             manual)
             return
         self.settings.setValue(KEY_LAST, time.time())
         self.manual = manual

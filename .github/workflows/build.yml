@@ -49,7 +49,7 @@ jobs:
       - name: Tests
         env:
           QT_QPA_PLATFORM: offscreen
-        run: python -m unittest discover -s tests -p "test_*.py" -t .
+        run: python -m unittest discover -s tests -p "test_*.py" -t . --durations 20
 
       - name: Build the program folder (PyInstaller)
         run: python -m PyInstaller --noconfirm packaging/kanzonassvg.spec
@@ -319,7 +319,7 @@ jobs:
       - name: Tests
         env:
           QT_QPA_PLATFORM: offscreen
-        run: python -m unittest discover -s tests -p "test_*.py" -t .
+        run: python -m unittest discover -s tests -p "test_*.py" -t . --durations 20
 
       - name: Engine battery (random pictures and settings, with AddressSanitizer and UBSan)
         # a new seed every run, so each build tries pictures the earlier ones didn't (the seed

@@ -16,9 +16,10 @@ import zipfile
 
 from tests import helpers  # noqa: F401 (Qt first)
 from PySide6.QtCore import QCoreApplication, QEvent, QSettings
+from PySide6.QtNetwork import QNetworkReply
 from PySide6.QtWidgets import QApplication
 
-from kanzonassvg import __version__, app, updates
+from kanzonassvg import __version__, app, update_schedule, updates
 
 SHA = "sha256:" + "0123456789abcdef" * 4
 
@@ -340,22 +341,21 @@ class TestDownloads(unittest.TestCase):
         qs = QSettings(os.path.join(self.dir, "s.ini"), QSettings.Format.IniFormat)
         c = updates.UpdateChecker(qs, api=self.base + "/releases")
         self.keep.append(c)
-        found, said = [], []
+        found, said, failed = [], [], []
         c.found.connect(found.append)
         c.result.connect(said.append)
-        self.assertTrue(c.enabled() and c.due())
-        c.check_if_due()
+        c.failed.connect(lambda t, m: failed.append((t, m)))
+        self.assertTrue(c.enabled())
+        c.check_at_start()
         self.assertTrue(wait(lambda: found))
         self.assertEqual(found, ["99.1"])
         self.assertFalse(c.manual)
-        self.assertFalse(c.due(), "checked: not again for a day")
-        c.check_if_due()
+        self.assertTrue(c.timer.isActive(), "aimed at 8 AM")
+        c.check_at_start()
         QApplication.processEvents()
-        self.assertFalse(c.busy())
+        self.assertFalse(c.busy(), "started again the same day: no check")
         # skipped: an automatic check stays quiet, one asked for still tells
         qs.setValue(updates.KEY_SKIP, "99.1")
-        qs.setValue(updates.KEY_LAST, time.time() + 10 * updates.DAY)     # (the clock was changed)
-        self.assertTrue(c.due())
         c.check(manual=False)
         self.assertTrue(wait(lambda: not c.busy()))
         QApplication.processEvents()
@@ -374,19 +374,63 @@ class TestDownloads(unittest.TestCase):
         self.assertTrue(wait(lambda: checked))
         self.assertEqual(checked, ["You have the latest version (%s)." % __version__])
         self.assertEqual(len(said), 1)
+        # couldn't reach GitHub: always said, in plain words, whoever asked (updates/SPEC.md)
         c.api = self.base + "/junk"
         c.check()
-        self.assertTrue(wait(lambda: len(said) == 2))
-        self.assertIn("unexpected", said[-1])
+        self.assertTrue(wait(lambda: failed))
+        self.assertEqual(failed[-1], ("Couldn't check for updates: GitHub sent something unexpected.", True))
         c.api = "http://127.0.0.1:1/x"
-        c.check()
-        self.assertTrue(wait(lambda: len(said) == 3))
-        self.assertIn("Couldn't reach GitHub", said[-1])
+        c.check(manual=False)
+        self.assertTrue(wait(lambda: len(failed) == 2))
+        self.assertEqual(failed[-1], ("Couldn't check for updates: no connection to GitHub.", False))
+        QApplication.processEvents()
+        self.assertFalse(c.busy(), "no retry")
+        self.assertEqual(len(said), 1)
         c.set_enabled(False)
         self.assertFalse(c.enabled())
-        qs.setValue(updates.KEY_LAST, 0)
-        c.check_if_due()
+        qs.setValue(updates.KEY_DAY, "2000-01-01")
+        c.check_at_start()
         self.assertFalse(c.busy(), "checked while switched off")
+        self.assertEqual(qs.value(updates.KEY_DAY), update_schedule.today_key())
+        c.at_timer(c.target + 1)
+        self.assertFalse(c.busy(), "checked at 8 AM while switched off")
+        c.timer.stop()
+
+    def test_when_it_checks(self):
+        """Only the first start of the day and 8 AM (Kanzonas-Site updates/SPEC.md): the timer
+        only looks at the clock in between."""
+        qs = QSettings(os.path.join(self.dir, "w.ini"), QSettings.Format.IniFormat)
+        c = updates.UpdateChecker(qs, api="http://127.0.0.1:1/x")
+        self.keep.append(c)
+        asked = []
+        c.check = lambda manual=True: asked.append(manual)
+        day = time.mktime((2026, 12, 15, 7, 30, 0, 0, 0, -1))      # 7:30 AM, the computer's time
+        c.check_at_start(day)
+        self.assertEqual(asked, [False], "the first start of the day checks")
+        self.assertEqual(c.target, time.mktime((2026, 12, 15, 8, 0, 0, 0, 0, -1)))
+        self.assertEqual(c.timer.interval(), 30 * 60 * 1000)
+        c.check_at_start(day + 60)
+        self.assertEqual(asked, [False], "a second start that day doesn't")
+        c.at_timer(day + 1800 - 5)                  # (fired a little early)
+        self.assertEqual(asked, [False])
+        c.at_timer(day + 1800)                      # 8:00
+        self.assertEqual(asked, [False, False])
+        self.assertEqual(c.timer.interval(), update_schedule.MAX_WAIT_MS, "then looks hourly")
+        c.at_timer(day + 1800 + 3600)               # 9:00: nothing
+        self.assertEqual(asked, [False, False])
+        c.check_at_start(day + 86400)               # tomorrow's first start
+        self.assertEqual(asked, [False, False, False])
+        c.timer.stop()
+
+    def test_failure_texts(self):
+        E = QNetworkReply.NetworkError
+        start = "Couldn't check for updates: "
+        self.assertEqual(updates.failure_text(E.HostNotFoundError), start + "no connection to GitHub.")
+        self.assertEqual(updates.failure_text(E.OperationCanceledError), start + "GitHub didn't answer.")
+        self.assertIn("limit", updates.failure_text(E.ContentAccessDenied, 403))
+        self.assertIn("limit", updates.failure_text(E.UnknownContentError, 429))
+        self.assertEqual(updates.failure_text(E.InternalServerError, 500), start + "GitHub couldn't answer just now.")
+        self.assertIn("secure", updates.failure_text(E.SslHandshakeFailedError))
 
 
 class TestWindow(unittest.TestCase):
@@ -496,6 +540,32 @@ class TestWindow(unittest.TestCase):
             with self.mock.patch.object(self.w, "run_dialog", side_effect=self.answer(answer)):
                 b["What's new"].click()
             self.assertEqual(self.w._update_bar is None, closes, answer)
+        self.w._close_update_bar()
+
+    def test_check_that_failed(self):
+        """An automatic check that couldn't reach GitHub: a notice that stays, with Try again, until
+        it's closed or a check works; never a box (Kanzonas-Site updates/SPEC.md)."""
+        text = "Couldn't check for updates: no connection to GitHub."
+        self.w._update_failed(text, False)
+        bar = self.w._update_bar
+        self.assertIn(text, [x.text() for x in bar.findChildren(app.QLabel)])
+        b = {x.text(): x for x in bar.findChildren(app.QPushButton)}
+        self.assertEqual(sorted(b), ["Close", "Try again"])
+        with self.mock.patch.object(self.w, "check_updates") as again:
+            b["Try again"].click()
+        again.assert_called_once()
+        self.assertIsNone(self.w._update_bar)
+        self.w._update_failed(text, False)
+        self.w._update_checked("You have the latest version (%s)." % __version__)
+        self.assertIsNone(self.w._update_bar, "a check that worked closes it")
+        self.w._update_failed(text, False)
+        b = {x.text(): x for x in self.w._update_bar.findChildren(app.QPushButton)}
+        b["Close"].click()
+        self.assertIsNone(self.w._update_bar)
+        # a notice that a newer version is out isn't closed by a check that worked
+        self.notice()
+        self.w._update_checked("You have the latest version (%s)." % __version__)
+        self.assertIsNotNone(self.w._update_bar)
         self.w._close_update_bar()
 
     def answer(self, text):

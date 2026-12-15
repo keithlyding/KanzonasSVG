@@ -318,12 +318,31 @@ static inline void kz_lon_keep(kz_lon_state_t *s, int k1, const int *ct, int dir
   s->constraint[1] = constraint[1];
 }
 
-/* (KanzonasSVG) whether the path at m and m+1 is the same as p points further on, shifted
-   by one same amount, and the next corner after m too (indices round the path) */
-static inline int kz_lon_repeats(const point_t *pt, const int *nc, int n, int m, int p) {
-  int m1 = mod(m+1, n), mp = mod(m+p, n), m1p = mod(m+1+p, n);
-  return pt[mp].x-pt[m].x == pt[m1p].x-pt[m1].x && pt[mp].y-pt[m].y == pt[m1p].y-pt[m1].y
-    && nc[mp] == mod(nc[m]+p, n);
+/* (KanzonasSVG) what decides whether the path at m repeats itself p points further on: its step
+   from m to m+1, and how far ahead its next corner is (nc[m]-m round the path). The path at m and
+   m+1 is the same as at m+p and m+1+p, shifted by one same amount, and the next corner after m is
+   p before the one after m+p, exactly when these are the same at m and m+p (the step from m to m+1
+   is the step from m+p to m+1+p; nc[m+p] = nc[m]+p round the path). Kept for m = 0 to
+   n+KZ_PERIODS (indices round the path), so the check is one comparison, not three positions
+   and four remainders (1.5.13: a quarter of the time on a long one-pixel zigzag). */
+typedef struct {
+  int dx, dy, ahead;
+} kz_lon_key_t;
+
+static void kz_lon_keys(kz_lon_key_t *key, const point_t *pt, const int *nc, int n) {
+  int m;
+  for (m=0; m<n+KZ_PERIODS+1; m++) {
+    int a = mod(m, n), b = mod(m+1, n);
+    key[m].dx = pt[b].x - pt[a].x;
+    key[m].dy = pt[b].y - pt[a].y;
+    key[m].ahead = mod(nc[a] - a, n);
+  }
+}
+
+/* (KanzonasSVG) whether the path at m (0 <= m < n) repeats itself p points further on, shifted by
+   one same amount, with its next corner p points further on too (p <= KZ_PERIODS) */
+static inline int kz_lon_repeats(const kz_lon_key_t *key, int m, int p) {
+  return key[m].dx == key[m+p].dx && key[m].dy == key[m+p].dy && key[m].ahead == key[m+p].ahead;
 }
 
 /* Stage 1: determine the straight subpaths (Sec. 2.2.1). Fill in the
@@ -366,6 +385,7 @@ static int calc_lon(privpath_t *pp, progress_t *progress) {
   point_t off;
   int *pivk = NULL;  /* pivk[n] */
   int *nc = NULL;    /* nc[n]: next corner */
+  kz_lon_key_t *key = NULL;   /* (KanzonasSVG) see kz_lon_keys, once a search is long */
   point_t dk;  /* direction of k-k1 */
   int a, b, c, d;
   /* (KanzonasSVG) a pattern repeating along the path (see below): run[p] is how many points
@@ -419,7 +439,7 @@ static int calc_lon(privpath_t *pp, progress_t *progress) {
     from = NULL;
     if (active) {
       for (p=1; p<=KZ_PERIODS && p<n; p++) {
-        if (kz_lon_repeats(pt, nc, n, i, p)) {
+        if (kz_lon_repeats(key, i, p)) {
           run[p] = min(run[p]+1, n);
         } else {
           run[p] = 0;
@@ -538,10 +558,12 @@ static int calc_lon(privpath_t *pp, progress_t *progress) {
     /* (KanzonasSVG) a long search: look for a repeating pattern from here on, after counting how
        far each period already repeats from i on (round the path) */
     if (!active && steps > KZ_LONG_SEARCH) {
+      SAFE_CALLOC(key, n+KZ_PERIODS+1, kz_lon_key_t);
+      kz_lon_keys(key, pt, nc, n);
       active = 1;
       for (p=1; p<=KZ_PERIODS && p<n; p++) {
         run[p] = 0;
-        while (run[p] < n && kz_lon_repeats(pt, nc, n, mod(i+run[p], n), p)) {
+        while (run[p] < n && kz_lon_repeats(key, mod(i+run[p], n), p)) {
           run[p]++;
         }
       }
@@ -566,11 +588,13 @@ static int calc_lon(privpath_t *pp, progress_t *progress) {
 
   free(pivk);
   free(nc);
+  free(key);
   return 0;
 
  calloc_error:
   free(pivk);
   free(nc);
+  free(key);
   return 1;
 }
 

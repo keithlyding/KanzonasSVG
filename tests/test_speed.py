@@ -218,7 +218,10 @@ class TestSpeed(unittest.TestCase):
     def test_a_long_zigzag_traced_to_the_end(self):
         # (1.5.5) the same picture traced to the end: Potrace's straight-path search went along
         # the whole zigzag from every point, 40 minutes in Brightness steps; it now reuses the
-        # search along a repeating pattern (core/third_party/potrace/README.md): 2.4 s here
+        # search along a repeating pattern (core/third_party/potrace/README.md): 2.4 s here.
+        # (1.5.13) its repeat check one comparison, and its outlines inverted row by row (the
+        # time grew with the square of the width): 1.0 s here on 4 cores, 3.6 s on one (the
+        # nightly's Windows machine took 15.8 s before, on Dec 11, over the 15 s budget)
         w, h = 32767, 2
         img = QImage(w, h, QImage.Format.Format_RGBA8888)
         dark, light = QColor(20, 20, 20), QColor(230, 230, 230)

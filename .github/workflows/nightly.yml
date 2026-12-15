@@ -150,7 +150,7 @@ jobs:
       - name: Unit tests
         env:
           QT_QPA_PLATFORM: offscreen
-        run: python -m unittest discover -s tests -p "test_*.py" -t .
+        run: python -m unittest discover -s tests -p "test_*.py" -t . --durations 20
 
   report:
     needs: [seed, engine, fuzz, window, unit]

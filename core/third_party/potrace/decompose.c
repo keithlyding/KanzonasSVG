@@ -143,11 +143,138 @@ static void xor_to_ref(potrace_bitmap_t *bm, int x, int y, int xa) {
 
 /* xor the given pixmap with the interior of the given path. Note: the
    path must be within the dimensions of the pixmap. */
+/* (KanzonasSVG) xor_path's result, row by row. The rectangles xor_path inverts, [x,xa) on the
+   row of each vertical step of the path, invert a pixel c of a row once for each step at or left
+   of c and once for each xa at or left of c; a closed path steps across each row an even number
+   of times, so the xa's cancel out, and c is inverted when an odd number of the row's steps are
+   at or left of it. So each row's steps are marked in a buffer (a bit flipped at each step's x),
+   a running xor along the row (carried from word to word) gives the pixels to invert, and they
+   are inverted at once: time proportional to the path's steps plus its rows' widths, where
+   xor_path's is to each step's distance from xa, the path's left edge (on a long one-pixel
+   zigzag 32,767 pixels wide: 25 ms a layer of Brightness steps, the square of the width).
+   Returns 1 (having changed nothing) when it can't allocate or a row's steps are odd. */
+static int xor_path_rows(potrace_bitmap_t *bm, path_t *p) {
+  int n = p->priv->len, k, r, i, y, yprev, xmin = INT_MAX, xmax = INT_MIN, ymin = INT_MAX, ymax = INT_MIN;
+  int rows, words, wbase, steps = 0;
+  point_t *pt = p->priv->pt;
+  int *start = NULL, *at = NULL, *xs = NULL;
+  potrace_word *buf = NULL, v, carry;
+
+  for (k=0; k<n; k++) {
+    xmin = min(xmin, pt[k].x);
+    xmax = max(xmax, pt[k].x);
+    ymin = min(ymin, pt[k].y);
+    ymax = max(ymax, pt[k].y);
+  }
+  rows = ymax - ymin;
+  if (rows <= 0 || xmax <= xmin) {
+    return 1;
+  }
+  wbase = xmin / BM_WORDBITS;
+  words = xmax / BM_WORDBITS - wbase + 1;
+  start = (int *) calloc(rows + 1, sizeof(int));
+  at = (int *) malloc((rows + 1) * sizeof(int));
+  buf = (potrace_word *) malloc(words * sizeof(potrace_word));
+  if (!start || !at || !buf) {
+    goto fail;
+  }
+  /* the steps on each row (row r: y = ymin+r), counted, then their x's in xs by row */
+  yprev = pt[n-1].y;
+  for (k=0; k<n; k++) {
+    y = pt[k].y;
+    if (y != yprev) {
+      start[min(y,yprev) - ymin + 1]++;
+      steps++;
+      yprev = y;
+    }
+  }
+  for (r=1; r<=rows; r++) {
+    if (start[r] & 1) {
+      goto fail;
+    }
+  }
+  for (r=0; r<rows; r++) {
+    start[r+1] += start[r];
+  }
+  xs = (int *) malloc((steps ? steps : 1) * sizeof(int));
+  if (!xs) {
+    goto fail;
+  }
+  memcpy(at, start, (rows + 1) * sizeof(int));
+  yprev = pt[n-1].y;
+  for (k=0; k<n; k++) {
+    y = pt[k].y;
+    if (y != yprev) {
+      xs[at[min(y,yprev) - ymin]++] = pt[k].x;
+      yprev = y;
+    }
+  }
+  for (r=0; r<rows; r++) {
+    potrace_word *line = bm_scanline(bm, ymin + r);
+    memset(buf, 0, words * sizeof(potrace_word));
+    for (k=start[r]; k<start[r+1]; k++) {
+      buf[xs[k] / BM_WORDBITS - wbase] ^= bm_mask(xs[k]);
+    }
+    carry = 0;
+    for (i=0; i<words; i++) {
+      int sh;
+      v = buf[i];
+      for (sh=1; sh<BM_WORDBITS; sh<<=1) {   /* (each bit: the xor of it and the bits left of it) */
+        v ^= v >> sh;
+      }
+      if (carry) {
+        v = ~v;
+      }
+      carry = v & 1;
+      if ((wbase + i) * BM_WORDBITS < bm->w) {   /* (a step at the bitmap's right edge: a word past it) */
+        line[wbase + i] ^= v;
+      }
+    }
+  }
+  free(start);
+  free(at);
+  free(xs);
+  free(buf);
+  return 0;
+
+ fail:
+  free(start);
+  free(at);
+  free(xs);
+  free(buf);
+  return 1;
+}
+
 static void xor_path(potrace_bitmap_t *bm, path_t *p) {
   int xa, x, y, k, y1;
+  long cost = 0, rowcost;
 
   if (p->priv->len <= 0) {  /* a path of length 0 is silly, but legal */
     return;
+  }
+
+  /* (KanzonasSVG) the same, row by row (xor_path_rows), when that's less work: the words
+     inverted below (each step's distance from xa) against the steps and the rows' widths */
+  if (p->priv->len > 64) {
+    int xmin = INT_MAX, xmax = INT_MIN, ymin = INT_MAX, ymax = INT_MIN;
+    xa = p->priv->pt[0].x & -BM_WORDBITS;
+    y1 = p->priv->pt[p->priv->len-1].y;
+    for (k=0; k<p->priv->len; k++) {
+      x = p->priv->pt[k].x;
+      y = p->priv->pt[k].y;
+      xmin = min(xmin, x);
+      xmax = max(xmax, x);
+      ymin = min(ymin, y);
+      ymax = max(ymax, y);
+      if (y != y1) {
+        cost += abs(x - xa) / BM_WORDBITS + 1;
+        y1 = y;
+      }
+    }
+    rowcost = p->priv->len + (long)(ymax - ymin) * (xmax / BM_WORDBITS - xmin / BM_WORDBITS + 1) * 8;
+    if (cost > 2 * rowcost && xor_path_rows(bm, p) == 0) {
+      return;
+    }
   }
 
   y1 = p->priv->pt[p->priv->len-1].y;

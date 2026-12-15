@@ -54,9 +54,10 @@ repository's Actions > Attestations). It proves the file is genuine. From 1.5.8 
 programs and the setup are also code-signed (publisher Keith Lyding); Windows SmartScreen may still
 warn about a new version until enough people have downloaded it.
 
-**Updates** (from 1.1 on): once a day KanzonasSVG asks GitHub whether a newer version is out
-(*Help > Check for updates automatically*; nothing about you or your pictures is sent) and says so
-in a notice in the status bar (no window pops up), with What's new, Update now, Download, Skip
+**Updates** (from 1.1 on): KanzonasSVG asks GitHub whether a newer version is out the first time
+it's opened each day and at 8 AM if it's open (from 1.5.13; the Kanzonas apps' shared rule;
+*Help > Check for updates automatically*; nothing about you or your pictures is sent; a check that
+can't reach GitHub says so, with Try again) and says so in a notice in the status bar (no window pops up), with What's new, Update now, Download, Skip
 this version and Later, as KanzonasPDF does. **Update now** downloads it, checks it against the
 checksum GitHub publishes with the release, and puts it in place: the setup runs over an
 installed copy, an unzipped copy gets the new files in its folder, and the AppImage replaces
