@@ -12,6 +12,7 @@
 #include "snap.h"
 
 #include <algorithm>
+#include <charconv>
 #include <thread>
 #include <mutex>
 #include <atomic>
@@ -221,25 +222,34 @@ GrayMap to_graymap(RgbMap const &rgb)
  */
 
 // A number with up to 3 decimals and no trailing zeros, always with a '.'
-// (never the C library's locale-dependent printf: Qt sets the locale).
-void put_number(std::string &out, double v)
+// (never the C library's locale-dependent printf: Qt sets the locale), written at <at> (at least
+// 26 characters there); returns where it ends.
+char *put_number(char *at, double v)
 {
     long long n = std::llround(v * 1000.0);
     if (n < 0) {
-        out += '-';
+        *at++ = '-';
         n = -n;
     }
     long long whole = n / 1000;
     int frac = (int)(n % 1000);
-    out += std::to_string(whole);
+    at = std::to_chars(at, at + 21, whole).ptr;
     if (frac) {
-        char digits[5] = {'.', char('0' + frac / 100), char('0' + frac / 10 % 10), char('0' + frac % 10), 0};
+        char digits[4] = {'.', char('0' + frac / 100), char('0' + frac / 10 % 10), char('0' + frac % 10)};
         int len = 4;
         while (digits[len - 1] == '0') {
             len--;
         }
-        out.append(digits, len);
+        std::memcpy(at, digits, len);
+        at += len;
     }
+    return at;
+}
+
+void put_number(std::string &out, double v)
+{
+    char buf[32];
+    out.append(buf, put_number(buf, v) - buf);
 }
 
 struct PathData
@@ -250,11 +260,13 @@ struct PathData
 
     void point(double x, double y)
     {
-        size_t before = d.size();
-        put_number(d, x);
-        d += ',';
-        put_number(d, y);
-        count_bytes(d.size() - before + 1);
+        // (written into a buffer, added to d once: a few million points in a big trace)
+        char buf[64];
+        char *end = put_number(buf, x);
+        *end++ = ',';
+        end = put_number(end, y);
+        d.append(buf, end - buf);
+        count_bytes(end - buf + 1);
     }
     void move(double x, double y)
     {
@@ -438,7 +450,10 @@ void write_path(potrace_path_t *path, PathData &out, PointSet &points, int snap)
                 }
             }
         } else {
-            std::vector<kzsnap::Seg> segs;
+            // (one list for a whole layer, each thread its own: the children below are written
+            // after this outline is done with it)
+            static thread_local std::vector<kzsnap::Seg> segs;
+            segs.clear();
             segs.reserve(curve.n * 2);
             kzsnap::Pt at{last.x, last.y};
             for (int i = 0; i < curve.n; i++) {
@@ -467,9 +482,10 @@ void write_path(potrace_path_t *path, PathData &out, PointSet &points, int snap)
             }
         }
         out.close();
-        for (auto child = path->childlist; child; child = child->sibling) {
-            write_paths(child, out, points, snap);
-        }
+        // (once for the whole list: write_paths goes along the siblings itself. It was called for
+        // each child, going along the rest of the list each time: an outline with n holes took
+        // n * n / 2 steps, each stopped by <points>; 3.7 million for a layer of noise.)
+        write_paths(path->childlist, out, points, snap);
     }
 }
 

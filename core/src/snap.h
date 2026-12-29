@@ -77,16 +77,17 @@ inline double signed_area(std::vector<Pt> const &pts)
     return a / 2;
 }
 
-inline std::vector<Pt> samples(std::vector<Seg> const &segs, int per)
+// <per> points on each piece, into <pts> (a buffer kept between outlines: one allocation for a
+// whole layer rather than one for each outline).
+inline void samples(std::vector<Seg> const &segs, int per, std::vector<Pt> &pts)
 {
-    std::vector<Pt> pts;
+    pts.clear();
     pts.reserve(segs.size() * per);
     for (auto const &s : segs) {
         for (int k = 0; k < per; k++) {
             pts.push_back(at(s, (double)k / per));
         }
     }
-    return pts;
 }
 
 // Solve the 4x4 system m x = r (Gaussian elimination with pivoting); false if singular.
@@ -167,7 +168,8 @@ inline bool snap_ellipse(std::vector<Seg> &segs)
     if (segs.size() < 2) {
         return false;
     }
-    std::vector<Pt> pts = samples(segs, 8);
+    static thread_local std::vector<Pt> pts;
+    samples(segs, 8, pts);
     // centered and scaled first (the fit's numbers stay near 1)
     Pt mid{0, 0};
     for (Pt p : pts) mid = mid + p;
@@ -206,6 +208,18 @@ inline bool snap_ellipse(std::vector<Seg> &segs)
     bool circle = std::fabs(a - b) <= 0.02 * std::max(a, b);
     if (circle) {
         a = b = (a + b) / 2;
+    }
+    // A quick no first: refining (below) moves this fit by a few tenths of a pixel, so an outline
+    // with a point far off it (three times the tolerance below, and a quarter of the smaller
+    // radius) or half as big or twice as big as it can't come out near enough after refining.
+    // (Every outline of a noisy picture was refined, ten passes over all its points: a third of
+    // tracing one in 256 Brightness steps, stacked.)
+    {
+        double loose = std::max(3 * std::max(0.5, 0.004 * std::min(a, b)), 0.25 * std::min(a, b));
+        for (Pt p : pts) {
+            if (std::fabs(off_ellipse(p, cx, cy, a, b)) > loose) return false;
+        }
+        if (std::fabs(std::fabs(signed_area(pts)) - PI * a * b) > 0.5 * PI * a * b) return false;
     }
     // That fit (on the equation) leans a few tenths of a pixel off on a big circle; refine it on
     // the points' own distances from the ellipse (Gauss-Newton, a few steps).
@@ -285,10 +299,24 @@ inline void snap_lines(std::vector<Seg> &segs)
 
 struct Groups
 {
-    std::vector<size_t> up;
-    explicit Groups(size_t n) : up(n) { std::iota(up.begin(), up.end(), 0); }
+    std::vector<size_t> &up;
+    Groups(std::vector<size_t> &buf, size_t n) : up(buf)
+    {
+        up.resize(n);
+        std::iota(up.begin(), up.end(), 0);
+    }
     size_t find(size_t a) { return up[a] == a ? a : up[a] = find(up[a]); }
     void join(size_t a, size_t b) { up[find(a)] = find(b); }
+};
+
+// snap_right_angles' lists, kept between outlines (each thread its own): it made eleven lists
+// for every outline, most of tracing's allocations on a picture of many small shapes.
+struct RightAngleLists
+{
+    std::vector<Pt> pt, moved;
+    std::vector<size_t> level, upright;
+    std::vector<char> on_level, on_upright;
+    std::vector<double> sum_y, sum_x, cnt_y, cnt_x;
 };
 
 // Lines (all but) level or upright made exactly so: the points they join share one y (level)
@@ -297,11 +325,15 @@ inline void snap_right_angles(std::vector<Seg> &segs)
 {
     size_t n = segs.size();
     if (n < 2) return;
+    static thread_local RightAngleLists lists;
     // point i: where segs[i] starts (and segs[i-1] ends)
-    std::vector<Pt> pt(n);
+    std::vector<Pt> &pt = lists.pt;
+    pt.resize(n);
     for (size_t i = 0; i < n; i++) pt[i] = segs[i].p0;
-    Groups level(n), upright(n);
-    std::vector<bool> on_level(n, false), on_upright(n, false);
+    Groups level(lists.level, n), upright(lists.upright, n);
+    std::vector<char> &on_level = lists.on_level, &on_upright = lists.on_upright;
+    on_level.assign(n, 0);
+    on_upright.assign(n, 0);
     const double slope = std::tan(1.5 * PI / 180);
     for (size_t i = 0; i < n; i++) {
         Seg const &s = segs[i];
@@ -316,7 +348,11 @@ inline void snap_right_angles(std::vector<Seg> &segs)
             on_upright[i] = on_upright[j] = true;
         }
     }
-    std::vector<double> sum_y(n, 0), sum_x(n, 0), cnt_y(n, 0), cnt_x(n, 0);
+    std::vector<double> &sum_y = lists.sum_y, &sum_x = lists.sum_x, &cnt_y = lists.cnt_y, &cnt_x = lists.cnt_x;
+    sum_y.assign(n, 0);
+    sum_x.assign(n, 0);
+    cnt_y.assign(n, 0);
+    cnt_x.assign(n, 0);
     for (size_t i = 0; i < n; i++) {
         if (on_level[i]) {
             size_t g = level.find(i);
@@ -329,7 +365,8 @@ inline void snap_right_angles(std::vector<Seg> &segs)
             cnt_x[g]++;
         }
     }
-    std::vector<Pt> moved(n, Pt{0, 0});
+    std::vector<Pt> &moved = lists.moved;
+    moved.assign(n, Pt{0, 0});
     for (size_t i = 0; i < n; i++) {
         Pt np = pt[i];
         if (on_level[i]) {

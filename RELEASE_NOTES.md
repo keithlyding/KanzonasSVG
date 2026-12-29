@@ -2,6 +2,14 @@
 
 Short, plain-language notes for each version; the release text on GitHub is made from them.
 
+## 1.5.14
+
+Fixed:
+- Pictures with many small holes inside a shape (a mesh, a halftone screen, a dotted fill)
+  traced very slowly: a picture with 39,000 tiny holes took about a minute, and now takes a
+  fraction of a second. Noisy pictures in many Brightness steps, and Snap shapes, are faster too.
+  The SVGs are the same as before, to the byte.
+
 ## 1.5.13
 
 Changed:
