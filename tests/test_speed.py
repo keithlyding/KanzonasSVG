@@ -236,6 +236,23 @@ class TestSpeed(unittest.TestCase):
             self.assertLess(took, budget * SLACK, "%s: a 32,767 x 2 checkerboard took %.2f s"
                             % (engine.MODE_NAMES[mode], took))
 
+    def test_an_outline_with_many_holes(self):
+        # (1.5.14) the nightly of 29 Dec: writing an outline's holes went along the rest of the
+        # list from each hole (each one already written stopped there, but was looked up): an
+        # outline with n holes took n * n / 2 steps. 600 x 600 with 39,204 one-pixel holes:
+        # 57 s, 0.22 s now; 256 stacked Brightness steps of a noisy picture, 7 times faster
+        w = 600
+        px = bytearray(w * w * 4)
+        for y in range(w):
+            for x in range(w):
+                v = 255 if (x % 3 == 1 and y % 3 == 1 and 2 < x < w - 3 and 2 < y < w - 3) else 0
+                px[(y * w + x) * 4:(y * w + x) * 4 + 4] = bytes((v, v, v, 255))
+        t = time.perf_counter()
+        svg, n = engine.trace(bytes(px), w, w, w * 4, engine.Options(mode=engine.BRIGHTNESS, speckles=0, optimize=False))
+        took = time.perf_counter() - t
+        self.assertEqual(svg.count("M"), 39205)
+        self.assertLess(took, 3.0 * SLACK, "an outline with 39,204 holes took %.2f s" % took)
+
     def test_window_switching_away_from_centerline(self):
         # A big picture traced as a centerline, then Colors while it was still tracing: the colors
         # waited for the whole centerline (minutes on a slow machine), and so did closing the window
